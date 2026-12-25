@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "fcp-cli",
+  "owner": {
+    "name": "crissNb"
+  },
+  "metadata": {
+    "description": "Final Cut Pro editing skills for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "fcp-cli",
+      "source": "./",
+      "description": "Edit Final Cut Pro projects and build YouTube, TikTok, Shorts, and montage edits from the command line.",
+      "version": "0.2.0",
+      "category": "productivity",
+      "license": "MIT"
+    }
+  ]
+}

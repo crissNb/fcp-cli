@@ -30,11 +30,27 @@ uv tool install -e .
 
 Transcribing speech also needs one of the `whisper-cpp` models.
 
-To teach Claude Code how to use it, run this in this folder:
+To teach your coding agent how to use it:
+
+**Claude Code** (marketplace plugin — run `/plugin install fcp-cli --marketplace crissNb/fcp-cli` inside Claude Code, or from a terminal):
 
 ```bash
-mkdir -p ~/.claude/skills
-ln -s "$PWD"/skills/* ~/.claude/skills/
+claude plugin marketplace add crissNb/fcp-cli
+claude plugin install fcp-cli@fcp-cli
+```
+
+Pass `--scope project` inside a specific footage folder to limit the plugin to that folder.
+
+**Codex & OpenCode** (open Agent Skills standard):
+
+```bash
+npx skills add crissNb/fcp-cli
+```
+
+**Antigravity** (from a clone of this repo):
+
+```bash
+agy plugin install .
 ```
 
 ## Use it with an agent

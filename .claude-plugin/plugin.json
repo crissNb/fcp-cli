@@ -1,0 +1,12 @@
+{
+  "name": "fcp-cli",
+  "version": "0.2.0",
+  "description": "Edit Final Cut Pro projects and build YouTube, TikTok, Shorts, and montage edits from the command line.",
+  "author": {
+    "name": "crissNb"
+  },
+  "homepage": "https://github.com/crissNb/fcp-cli",
+  "repository": "https://github.com/crissNb/fcp-cli",
+  "license": "MIT",
+  "keywords": ["final-cut-pro", "fcpxml", "video-editing", "youtube", "shorts", "tiktok"]
+}
