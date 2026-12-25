@@ -1,0 +1,44 @@
+{
+  "name": "chaotic-devlog",
+  "description": "Fast, overedited comedy devlogs: a joke or new picture every second or two, smash zooms, stacked comment cards, escalating counters, and deadpan text.",
+  "when_to_use": "The user asks for an overedited, chaotic, meme-heavy, or fast-paced comedy devlog video.",
+  "project": {"format": "1080p", "fps": "59.94"},
+  "story": {"pad": 0.03, "max_pause": 0.18},
+  "brief": [
+    "Cut every 1.3 to 1.5 seconds on average, about 30 times a minute. Leave no breath between sentences.",
+    "The joke is in the contrast. After a run of fast cuts, stop everything: `audio.drop`, a black screen, one lowercase line in style deadpan ('im screwed'), a full second of nothing, then carry on.",
+    "Show the literal thing. If the voice says 'explode', something explodes. Use bad cut-outs, stock clips, and quick composites; polish is not the point.",
+    "The presenter is a cut-out over full-screen web pages, gameplay, or art. Put the talking-head clip on top with `motion.pip` or `motion.transform` and an fx.video keyer if it was shot on green.",
+    "Caption only the presenter's own lines: one to four words, all caps, blue with a dark outline, at the bottom (caption style shout). Turn captions off during footage.",
+    "Read comments as cards that pop in and pile up at slight angles: `gag.card_stack`. Finish the pile with a smash zoom into the worst one.",
+    "Escalate numbers with `title.counter`: money, polygons, hours, deaths. Let it speed up, add `motion.shake` near the end, and stop on a hit.",
+    "On a shock, `gag.smash_zoom` steps into a face in two or three jumps, each with a boom. Use it at most once every 30 seconds or it stops working.",
+    "Leave a shot with `motion.whip_pan`, or tilt it and throw it off the screen. Push in slowly on any screenshot that stays longer than two seconds.",
+    "Lie, then correct yourself in style footnote, in small italics, for less time than it takes to read comfortably.",
+    "Keep energetic synth or phonk going at about -20 dB and change songs on every topic change."
+  ],
+  "targets": {"visual_changes_per_min": [24, 45], "opening_visual_changes_per_min": [26, 60], "voice_cuts_per_min": [20, 60], "titles_per_min": [4, 40], "sfx_per_min": [4, 40], "music_db": [-26, -14], "max_still_seconds": 3},
+  "defaults": {
+    "audio.voice": {"db": 6, "effects": ["compressor", "limiter"]},
+    "audio.music_add": {"volume_db": -20, "fade_in": "0.1s", "fade_out": "0.2s"},
+    "audio.duck": {"base_db": -14, "duck_db": -20},
+    "clip.card": {"scale": 0.7, "motion": "pop-in", "drift": true},
+    "gag.card_stack": {"every": "0.25s", "tilt": 8},
+    "gag.meme": {"style": "shout", "motion": "pop-in"},
+    "gag.smash_zoom": {"step_dur": 0.3},
+    "gag.freeze": {"style": "impact"},
+    "motion.zoom_punch": {"peak": 1.45, "settle": 1.2, "dur": 0.12},
+    "motion.shake": {"intensity": 1.4},
+    "callout.add": {"sfx": "pop"},
+    "title.kinetic_captions": {"style": "shout"},
+    "title.chapter_card": {"duration": "1.2s"}
+  },
+  "text_styles": {
+    "shout": {"about": "blue all-caps words at the bottom", "font": "Arial Black", "font_face": "Regular", "font_size": 86, "color": "#39c5ff", "stroke_color": "#06202e", "stroke_width": "-6", "shadow_color": "0 0 0 0.8", "position": [0, -390], "uppercase": true, "animation": "pop-in"},
+    "deadpan": {"about": "plain lowercase words on a black screen", "font": "Helvetica", "font_face": "Regular", "font_size": 60, "shadow_color": null, "position": [0, 0], "animation": "none"},
+    "footnote": {"about": "quick correction in small italics", "font": "Helvetica", "font_face": "Oblique", "font_size": 36, "stroke_color": null, "stroke_width": null, "position": [0, -490], "animation": "none"}
+  },
+  "caption_styles": {
+    "shout": {"font": "Arial Black", "font_face": "Regular", "font_size": 86, "color": "#39c5ff", "highlight": false, "highlight_color": "#39c5ff", "stroke_color": "#06202e", "stroke_width": "-6", "shadow_color": "0 0 0 0.8", "shadow_offset": "5 315", "shadow_blur": "6", "uppercase": true, "words_per_group": 3, "y_position": -390}
+  }
+}

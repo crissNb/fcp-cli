@@ -1,0 +1,17 @@
+{
+  "skills": [
+    "editing-viral-youtube"
+  ],
+  "query": "Make a hard-hitting TikTok edit from the clips in clips/ to song.mp3, vertical, about 20 seconds.",
+  "files": [
+    "clips/",
+    "song.mp3"
+  ],
+  "expected_behavior": [
+    "Uses the montage-edit profile, or creates a vertical project",
+    "Analyzes the song with media beats and starts it so the drop falls a few seconds in",
+    "Builds the edit with montage.beat instead of placing every clip by hand",
+    "Puts the strongest clip on the drop after looking at the footage",
+    "Keeps editor panels and black bars out of the frame, and looks at the preview"
+  ]
+}

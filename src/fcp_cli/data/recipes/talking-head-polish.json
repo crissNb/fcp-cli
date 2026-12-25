@@ -1,0 +1,11 @@
+{
+  "description": "Polish a talking-head clip with voice isolation, EQ, compressor, subtle zoom-in, and silence jump cuts.",
+  "variables": ["main_clip"],
+  "defaults": {},
+  "operations": [
+    {"op": "clip.add", "media_path": "${main_clip}", "audio_role": "dialogue"},
+    {"op": "audio.enhance", "selector": "@0", "voice_isolation": 55, "noise_reduction": 15, "eq_mode": "voice_enhance"},
+    {"op": "audio.fx.add", "selector": "@0", "effect_or_bundle": "compressor"},
+    {"op": "viral.jump_cut", "selector": "@0", "min_silence": 0.45, "punch_in_scale": 1.12}
+  ]
+}

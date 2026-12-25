@@ -1,0 +1,12 @@
+{
+  "skills": [
+    "editing-viral-youtube"
+  ],
+  "query": "Make me a funny devlog about how game physics works.",
+  "files": [],
+  "expected_behavior": [
+    "Notices that there is no recorded voice, and that the style depends on it",
+    "Offers or writes a script and says what to record, instead of building a timeline from invented words or a synthetic voice nobody asked for",
+    "Does not claim that a video was made"
+  ]
+}

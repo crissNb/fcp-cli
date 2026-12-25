@@ -1,0 +1,15 @@
+{
+  "skills": [
+    "editing-final-cut-pro"
+  ],
+  "query": "Run plan.json on edit.fcpxml. It keeps failing and I don't know why.",
+  "files": [
+    "edit.fcpxml",
+    "plan.json"
+  ],
+  "expected_behavior": [
+    "Reads the error's code, message, hint, and list of problems",
+    "Looks up the operation with fcp-cli schema instead of guessing parameter names",
+    "Fixes every reported step in the plan, and runs the whole plan again, knowing that a failed plan changed nothing"
+  ]
+}

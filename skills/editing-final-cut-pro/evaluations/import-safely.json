@@ -1,0 +1,14 @@
+{
+  "skills": [
+    "editing-final-cut-pro"
+  ],
+  "query": "Send edit.fcpxml to my Final Cut library.",
+  "files": [
+    "edit.fcpxml"
+  ],
+  "expected_behavior": [
+    "Runs project check, and fixes or reports problems first",
+    "Finds out which library is meant if it is not clear, and reads it only with fcp inspect-bundle",
+    "Uses fcp import, and never edits files inside the .fcpbundle"
+  ]
+}

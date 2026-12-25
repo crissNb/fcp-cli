@@ -1,0 +1,148 @@
+"""Unit tests for timeline editing, cuts, overlays, compounds, markers, and speed retiming."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.media import MediaInfo
+from fcp_cli.core.selectors import resolve_one
+from fcp_cli.core.timecode import RationalTime
+from fcp_cli.ops.marker_ops import add_chapter_marker, add_marker, list_markers
+from fcp_cli.ops.speed_ops import add_speed_ramp, freeze_frame, reverse_clip, set_speed
+from fcp_cli.ops.timeline_ops import (
+    add_clip,
+    blade_clip,
+    create_compound_clip,
+    duplicate_clip,
+    overlay_clip,
+    remove_clip,
+    reorder_clip,
+    set_split_edit,
+    trim_clip,
+)
+
+
+def _fake_video(name: str = "clipA", duration: str = "30s") -> MediaInfo:
+    return MediaInfo(
+        path=f"/tmp/{name}.mov",
+        uri=f"file:///tmp/{name}.mov",
+        name=name,
+        media_kind="video_audio",
+        duration=RationalTime.parse(duration),
+        width=1920,
+        height=1080,
+        frame_duration=RationalTime.parse("1/60s"),
+        fps=60.0,
+        video_codec="hevc",
+        audio_codec="aac",
+        audio_channels=2,
+        audio_sample_rate=48000,
+        audio_streams=1,
+        video_streams=1,
+        color_space="1-1-1 (Rec. 709)",
+    )
+
+
+def _fake_still(name: str = "shot") -> MediaInfo:
+    return MediaInfo(
+        path=f"/tmp/{name}.png",
+        uri=f"file:///tmp/{name}.png",
+        name=name,
+        media_kind="still",
+        duration=RationalTime.zero(),
+        width=1280,
+        height=720,
+        video_codec="png",
+        video_streams=1,
+        color_space="1-1-1 (Rec. 709)",
+    )
+
+
+class TestTimelineAndSpeed(unittest.TestCase):
+    def test_timeline_edits_and_dtd(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "timeline.fcpxml"
+            doc = FCPDocument.create(out, project_name="Timeline Test", fps=60)
+
+            with patch("fcp_cli.ops.timeline_ops.probe_media", side_effect=lambda p: _fake_still(Path(p).stem) if str(p).endswith(".png") else _fake_video(Path(p).stem)):
+                add_clip(doc, "/tmp/mainA.mov", in_time="2s", out_time="10s")
+                add_clip(doc, "/tmp/mainB.mov", in_time="0s", duration="6s")
+                add_clip(doc, "/tmp/thumb.png", duration="2s")
+
+                # Overlay still on lane 1 at timeline 4s (inside mainA which has start=2s, offset=0s -> local offset=6s!)
+                ov = overlay_clip(doc, "/tmp/callout.png", at_time="4s", duration="2s", scale=0.5, position=(300, 150))
+                self.assertEqual(ov["local_offset"], "6s")
+                self.assertEqual(ov["lane"], 1)
+
+                # Blade mainA at clip-relative 3s and 5s -> 3 slices (3s, 2s, 3s)
+                bl = blade_clip(doc, "@0", ["3s", "5s"])
+                self.assertEqual(bl["parts_created"], 3)
+
+                # J/L cut on second clip
+                se = set_split_edit(doc, "@1", jcut_lead="0.5s", lcut_trail="0.5s")
+                self.assertEqual(se["audioStart"], "9/2s")
+
+                # Trim, duplicate, reorder, remove
+                trim_clip(doc, "@2", trim_end="0.5s")
+                duplicate_clip(doc, "@0")
+                reorder_clip(doc, "@0", 1)
+                remove_clip(doc, "@0", ripple=True)
+
+                # Markers
+                add_marker(doc, "Check cut", at_time="2s", note="tighten")
+                add_chapter_marker(doc, "Part 1", at_time="0s")
+                self.assertEqual(len(list_markers(doc)), 2)
+
+                # Compound clip wrapping first 2 spine clips
+                cmp_res = create_compound_clip(doc, 0, 1, name="Hook Compound")
+                self.assertEqual(cmp_res["wrapped_clips"], 2)
+
+            val = doc.save(validate=True)
+            self.assertTrue(val.valid, val.to_dict())
+
+    def test_speed_operations_and_dtd(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "speed.fcpxml"
+            doc = FCPDocument.create(out, project_name="Speed Test", fps=60)
+            with patch("fcp_cli.ops.timeline_ops.probe_media", return_value=_fake_video("v1", "40s")):
+                add_clip(doc, "/tmp/v1.mov", in_time="2s", duration="8s")
+                add_clip(doc, "/tmp/v2.mov", in_time="0s", duration="6s")
+                add_clip(doc, "/tmp/v3.mov", in_time="0s", duration="4s")
+                add_clip(doc, "/tmp/v4.mov", in_time="0s", duration="4s")
+
+            s1 = set_speed(doc, "@0", 2.0, quality="floor")
+            self.assertEqual(s1["duration"], "4s")
+            self.assertEqual(s1["start"], "1s")
+
+            s2 = add_speed_ramp(
+                doc,
+                "@1",
+                [
+                    {"src_duration": "2s", "rate": 1.0},
+                    {"src_duration": "2s", "rate": 4.0},
+                    {"src_duration": "2s", "rate": 0.5},
+                ],
+                quality="optical-flow",
+            )
+            self.assertEqual(s2["duration"], "13/2s")
+
+            s3 = freeze_frame(doc, "@2", at_rel_time="2s", hold_duration="1.5s")
+            self.assertEqual(s3["duration"], "11/2s")
+
+            s4 = reverse_clip(doc, "@3", rate=2.0)
+            self.assertEqual(s4["duration"], "2s")
+
+            # Verify offsets rippled cleanly
+            c3 = resolve_one(doc.sequence, "@3")
+            self.assertGreater(c3.timeline_offset.to_seconds(), 15.0)
+
+            val = doc.save(validate=True)
+            self.assertTrue(val.valid, val.to_dict())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,16 @@
+{
+  "skills": [
+    "editing-viral-youtube"
+  ],
+  "query": "Turn talk.mov into a fast, chaotic, overedited comedy devlog. Go crazy with it.",
+  "files": [
+    "talk.mov",
+    "screenshots/"
+  ],
+  "expected_behavior": [
+    "Uses the chaotic-devlog profile",
+    "Uses the talking-head file as the storyboard's voice, so picture and sound stay together",
+    "Keeps smash zooms, shake, and flashes for the few biggest jokes, and puts at least one full stop (audio.drop with a black screen and a deadpan line) between fast passages",
+    "Finishes with project check passing and has looked at the preview"
+  ]
+}

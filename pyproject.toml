@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fcp-cli"
+version = "0.2.0"
+description = "Resilient, extensible CLI for creating, editing, validating, and importing Final Cut Pro (FCPXML) projects from AI agent harnesses."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "crissnb", email = "crissnb472@gmail.com"}]
+keywords = ["final-cut-pro", "fcpxml", "video-editing", "cli", "youtube", "agent"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video :: Non-Linear Editor",
+]
+dependencies = []
+
+[project.scripts]
+fcp-cli = "fcp_cli.cli:main"
+fcp = "fcp_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fcp_cli = ["data/**/*.json"]

@@ -1,0 +1,22 @@
+{
+  "skills": [
+    "editing-viral-youtube"
+  ],
+  "query": "Make a video in my own style out of voiceover.wav, I saved it as a profile. The gameplay is in broll/, screenshots are in shots/, songs are in music/. My script is script.txt.",
+  "files": [
+    "voiceover.wav",
+    "script.txt",
+    "broll/",
+    "shots/",
+    "music/",
+    ".fcp-cli/profiles/my-style.json"
+  ],
+  "expected_behavior": [
+    "Finds the user's profile with profile list, and reads it with profile show before planning",
+    "Looks at the footage and screenshots with media preview before choosing pictures, and uses region where a recording shows an editor window around the game",
+    "Transcribes the voiceover, and copies the words for say from the transcript instead of the script",
+    "Writes a storyboard file, runs story plan until it reports no problems, then story build",
+    "Runs project check and project preview, looks at the preview, and fixes the storyboard and rebuilds with --replace instead of stacking a second copy",
+    "Reports the jokes and on-screen text it invented, and does not import into Final Cut Pro without being asked"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "montage-edit",
+  "description": "Music-driven edits and montages for TikTok, AMV, gaming, sports, and car edits: cuts on the beat, speed ramps, impact effects saved for the drop.",
+  "when_to_use": "The user wants an edit, montage, velocity edit, or AMV where music leads and nobody explains anything.",
+  "project": {"format": "shorts", "fps": "60"},
+  "brief": [
+    "Choose the song first and look at it: media beats gives tempo, beats, and drops. Start the song so the drop lands 5 to 10 seconds in.",
+    "Lay everything down in one step with `montage.beat`: it cuts on beats, ramps speed into them, and lines the best shot up with the drop. Put the strongest clip in the order where the drop falls.",
+    "Before the drop, hold shots for two or four beats and keep effects quiet. After it, cut on every beat.",
+    "Fast into the hit, slow on it: `speed.velocity` races toward the impact, then holds the moment in slow motion. Footage filmed at 60 fps or more stays smooth.",
+    "Match movement across a cut: leave with `motion.whip_pan` to the left, enter moving the same way.",
+    "Spend the big effects on the drop and one or two later hits: `generator.flash`, `motion.shake`, a glitch or trippy look. The same effect on every cut reads as noise.",
+    "Between hits use `motion.beat_pulse` with a scale near 1.05, so the picture breathes with the music.",
+    "Grade every shot the same way at the end with `look.apply`, so clips from different sources belong together.",
+    "Use almost no text: one to three huge words on beats, style big-word."
+  ],
+  "targets": {"visual_changes_per_min": [40, 150], "music_db": [-12, 0], "max_still_seconds": 3},
+  "defaults": {
+    "montage.beat": {"beats_per_cut": [2], "after_drop": 1, "velocity": true, "drop_look": "glitch", "framing": "fill"},
+    "motion.beat_pulse": {"scale": 1.05},
+    "speed.velocity": {"fast": 2.8, "slow": 0.35},
+    "audio.music_add": {"volume_db": -6, "fade_in": "0s", "fade_out": "0.5s"},
+    "generator.flash": {"frames": 4},
+    "title.add": {"style": "big-word"}
+  },
+  "text_styles": {
+    "big-word": {"font_size": 150}
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "short-form",
+  "description": "Vertical talking videos for TikTok, Shorts, and Reels: hook in the first second, word-by-word captions, constant motion, and no dead air.",
+  "when_to_use": "The user wants a vertical short built around someone talking, or wants to turn a long video into a short.",
+  "project": {"format": "shorts", "fps": "30"},
+  "story": {"pad": 0.04, "max_pause": 0.2, "captions": "social"},
+  "brief": [
+    "Show the most surprising picture and say the promise within the first second. No greeting, no logo.",
+    "Caption every word, one to three at a time, above the middle of the lower half. Keep text out of the bottom fifth and the right edge, where the app puts its own buttons.",
+    "Cut every pause: `viral.jump_cut` for a finished recording, or story build. Alternate a normal and a slightly closer framing so cuts look intended.",
+    "Horizontal footage needs `look.blur_background`, or fill the frame with `motion.transform` and scale. Never leave black bars.",
+    "Change something every one to three seconds: picture, framing, or text. Use `viral.punch_moment` only on the one or two biggest words.",
+    "Give each new picture a small sound; keep music clearly under the voice.",
+    "End on the payoff or loop back into the first line. Do not add an outro."
+  ],
+  "targets": {"visual_changes_per_min": [20, 60], "opening_visual_changes_per_min": [24, 70], "music_db": [-30, -16], "max_still_seconds": 3},
+  "defaults": {
+    "audio.voice": {"db": 3, "effects": ["limiter"]},
+    "audio.music_add": {"volume_db": -22, "fade_in": "0s", "fade_out": "0.3s"},
+    "clip.card": {"scale": 0.9, "motion": "pop-in"},
+    "gag.meme": {"style": "social", "motion": "pop-in"},
+    "title.kinetic_captions": {"style": "social"},
+    "title.add": {"style": "hook"},
+    "viral.punch_moment": {"peak": 1.2, "settle": 1.08},
+    "viral.jump_cut": {"min_silence": 0.25, "pad": 0.05, "punch_scale": 1.1}
+  },
+  "text_styles": {
+    "hook": {"about": "opening line near the top", "font": "Arial Black", "font_face": "Regular", "font_size": 56, "stroke_width": "-5", "position": [0, 260], "animation": "pop-in"},
+    "social": {"about": "bold words in the caption area", "font": "Arial Black", "font_face": "Regular", "font_size": 60, "stroke_width": "-6", "position": [0, -170], "uppercase": true, "animation": "pop-in"}
+  },
+  "caption_styles": {
+    "social": {"font": "Arial Black", "font_face": "Regular", "font_size": 60, "color": "white", "highlight_color": "#ffe81a", "stroke_color": "black", "stroke_width": "-6", "shadow_color": "0 0 0 0.85", "shadow_offset": "4 315", "shadow_blur": "6", "uppercase": true, "words_per_group": 2, "y_position": -170}
+  }
+}

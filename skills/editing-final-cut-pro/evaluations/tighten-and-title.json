@@ -1,0 +1,14 @@
+{
+  "skills": [
+    "editing-final-cut-pro"
+  ],
+  "query": "In edit.fcpxml, cut the silences out of the first clip, put the title 'day one' at 2 seconds, and lower the music while I talk.",
+  "files": [
+    "edit.fcpxml"
+  ],
+  "expected_behavior": [
+    "Reads the timeline with project info before changing it",
+    "Uses viral jump-cut, title add, and audio duck, or one plan with the same operations",
+    "Checks the result with project check or project preview, and reports what changed"
+  ]
+}

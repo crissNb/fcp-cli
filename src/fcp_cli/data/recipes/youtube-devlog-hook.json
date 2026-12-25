@@ -1,0 +1,14 @@
+{
+  "description": "High-retention YouTube devlog hook: clip, zoom punch, shake, flash, title, SFX, music + ducking.",
+  "variables": ["main_clip", "music_file", "hook_title"],
+  "defaults": {
+    "hook_title": "WAIT FOR IT..."
+  },
+  "operations": [
+    {"op": "clip.add", "media_path": "${main_clip}", "in_time": "0s", "duration": "8s", "audio_role": "dialogue"},
+    {"op": "audio.enhance", "selector": "@0", "voice_isolation": 50, "loudness_amount": 20, "eq_mode": "voice_enhance"},
+    {"op": "viral.punch_moment", "at_time": "1.5s", "text": "${hook_title}", "sfx_query": "impact", "flash": true},
+    {"op": "audio.music_add", "audio_path": "${music_file}", "at_time": "0s", "volume_db": -16.0, "fade_in": "0.5s", "fade_out": "1.5s"},
+    {"op": "audio.duck", "music_selector": "lane:-10@0", "base_db": -10.0, "duck_db": -22.0}
+  ]
+}

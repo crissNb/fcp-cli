@@ -1,0 +1,169 @@
+# How to add a new profile
+
+A profile is one JSON file that teaches `fcp-cli` a creator's style. With it, an agent edits like that creator without being told every time.
+
+**For you:** open your agent (Claude Code or another one) in this folder and say:
+
+> Read how-to-add-new-profile.md and make a profile for my videos.
+
+It helps to have two to four finished projects ready. In Final Cut Pro, select a project and choose File > Export XML.
+
+**For the agent:** the rest of this file is for you. Copy the checklist and tick it off.
+
+```
+- [ ] 1. Ask about the style
+- [ ] 2. Measure finished projects
+- [ ] 3. Write the profile
+- [ ] 4. Check it; fix and repeat until it loads
+- [ ] 5. Try it on a short edit and show the user
+- [ ] 6. Adjust until the user agrees
+```
+
+## 1. Ask about the style
+
+Ask only what the files cannot tell you:
+
+- What should the profile be called? Use lowercase letters, digits, and hyphens.
+- What kind of videos is it for, and what leads the edit: a voice, a talking head, or a song?
+- Which finished projects show the style best? Get the exported `.fcpxml` or `.fcpxmld` files.
+- What do they always do, and what do they never do?
+- Where are their own sound effects?
+
+## 2. Measure finished projects
+
+Numbers from real projects beat descriptions. For each one:
+
+```bash
+fcp-cli project check finished.fcpxmld --profile none --json
+fcp-cli project info finished.fcpxmld --limit 0 --json
+```
+
+The first gives the pacing under `measured`. The second lists every clip with its layer, role, and volume. Look there for the usual music and voice volume, and for sounds that come back often.
+
+Text styles are in the file itself. Count them to find the fonts and sizes used most:
+
+```bash
+grep -oh '<text-style font[^>]*' finished.fcpxmld/Info.fcpxml | sort | uniq -c | sort -rn | head -20
+```
+
+Then look at the edit, because numbers do not show taste. Preview a busy part and a calm part, and open the pictures:
+
+```bash
+fcp-cli project preview finished.fcpxmld --from 0 --to 30 --count 24 -o opening.jpg --json
+```
+
+No finished projects? Use the user's answers, start from the closest included profile, and tell the user that the numbers are guesses.
+
+## 3. Write the profile
+
+Save it as `NAME.json` in one of these folders:
+
+| Folder | Works |
+|---|---|
+| `~/.config/fcp-cli/profiles/` | everywhere for this user; the usual choice |
+| `.fcp-cli/profiles/` | in this folder only |
+
+A project remembers the name of its profile, not its contents. On another computer, copy the file too, or add `--profile none` to commands.
+
+Both folders stay out of this repository. A profile can hold private file paths and somebody's personal style, so do not commit or publish it unless the user asks.
+
+Write only what differs from the profile it builds on. This is a complete example:
+
+```json
+{
+  "name": "cozy-cooking",
+  "description": "Calm cooking videos: long close-ups, soft music, and small handwritten notes.",
+  "when_to_use": "The user wants a cooking or recipe video, or asks for their cozy style.",
+  "project": {"format": "4k", "fps": "25"},
+  "story": {"pad": 0.15, "max_pause": 0.6},
+  "brief": [
+    "The voice leads, but let the food breathe: hold a close-up for a full second after a sentence ends.",
+    "Change the picture 8 to 12 times a minute, on the word that names the ingredient or the step.",
+    "Write amounts on screen once, in style note, when the ingredient lands in the bowl.",
+    "Push in slowly with `motion.zoom_in` on anything that sizzles or melts. Never shake the camera.",
+    "Show the finished dish as a framed photo with `clip.card`. Its small pop is the only sound effect."
+  ],
+  "targets": {"visual_changes_per_min": [8, 12], "sfx_per_min": [0, 3], "music_db": [-26, -20]},
+  "defaults": {
+    "audio.music_add": {"volume_db": -23, "fade_in": "2s", "fade_out": "3s"},
+    "title.add": {"style": "note"},
+    "clip.card": {"scale": 0.85, "sfx": "pop"}
+  },
+  "text_styles": {
+    "note": {"about": "handwritten amount beside the food", "font": "Bradley Hand", "font_face": "Bold", "font_size": 64, "position": [420, -300], "animation": "fade"}
+  },
+  "sfx": {
+    "pop": {"files": ["Soft Pop"], "search": "pop", "volume_db": -16}
+  },
+  "assets": {"sfx_dirs": ["~/Movies/Sounds"]}
+}
+```
+
+### Sections
+
+Only `name`, `description`, `when_to_use`, and `brief` are needed for a useful profile.
+
+| Section | Holds |
+|---|---|
+| `name` | same as the file name |
+| `description` | what the style looks like, in one sentence |
+| `when_to_use` | the requests that should lead an agent to it |
+| `extends` | a profile to build on; without it, the neutral `base` |
+| `brief` | the style guide: 5 to 12 rules an agent follows while editing |
+| `targets` | `[lowest, highest]` for what `project check` measures |
+| `defaults` | settings for operations, used when a command leaves them out |
+| `story` | `pad` and `max_pause` in seconds, for cutting the voice, and `captions`, a caption style |
+| `project` | `format`, `fps`, `audio_rate`, `audio_layout` |
+| `text_styles` | named looks for text, with `position` in pixels from the center |
+| `caption_styles` | the same for word-by-word captions |
+| `looks` | named groups of effects |
+| `sfx` | sound names: exact `files` first, then a `search` if none is found |
+| `templates` | short names for the user's own titles and transitions, ending in one that comes with Final Cut Pro |
+| `assets` | `sfx_dirs`, folders with sounds |
+
+To see how a section is written, print one that works: `fcp-cli profile show chaotic-devlog --section looks`.
+For the settings of an operation: `fcp-cli schema title.add`.
+
+### Targets
+
+`visual_changes_per_min`, `opening_visual_changes_per_min` (first 30 seconds), `voice_cuts_per_min`, `titles_per_min`, `sfx_per_min`, `music_db`, and `max_still_seconds`, which is one number.
+
+Use the lowest and highest value over all finished projects. With only one project, allow about a third more and less. Leave out what does not matter for the style.
+
+### The brief
+
+It shapes the edit more than everything else. Write it like instructions to a stand-in editor:
+
+- Say when and how often. "A dry aside about once a minute" is useful, "funny text" is not.
+- Name the operation in backticks and the style by its name.
+- Include what the creator never does.
+- Describe what the finished projects show. Ask the user when they disagree with the answers from step 1.
+
+## 4. Check it
+
+```bash
+fcp-cli profile show cozy-cooking --json
+```
+
+This reads the file and refuses unknown sections, operations, and settings, with a hint. Fix it and run it again. The profile is then in `fcp-cli profile list`, where agents look for it.
+
+## 5. Try it
+
+Build 20 to 30 seconds from the user's own footage. The steps are in [the video skill](skills/editing-viral-youtube/SKILL.md). Then:
+
+```bash
+fcp-cli project check try.fcpxml --json
+fcp-cli project preview try.fcpxml --count 24 --json
+```
+
+Put the preview next to the one from step 2. Do the text, framing, and rhythm look like the same person made them?
+
+## 6. Adjust
+
+Show the user the preview and ask what is wrong. Put every answer into the file: a number in `targets` or `defaults`, a look in `text_styles`, or a rule in `brief`. Then repeat steps 4 and 5.
+
+To use it without naming it each time, ask the user first, then run `fcp-cli profile use cozy-cooking` for this folder, or add `--global` for everywhere.
+
+## Sharing a profile with everyone
+
+Only when the user wants it included in `fcp-cli`: remove private paths, put the file in `src/fcp_cli/data/profiles/`, add its name to `SHIPPED` in `tests/test_profiles.py`, and run the tests.

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Personal profiles, recipes, and settings
+.fcp-cli/
+
+# fcp-cli history & scratch
+.fcp-cli-history/
+*.fcpxml.tmp
+*.fcpxmld/
+showcase*.fcpxml
+
+# macOS
+.DS_Store
