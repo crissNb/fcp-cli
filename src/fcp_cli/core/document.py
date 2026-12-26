@@ -59,6 +59,17 @@ def _indent_xml(elem: ET.Element, level: int = 0) -> None:
         elem.tail = indent
 
 
+def _silence_retimed(root: ET.Element) -> None:
+    """Turn the volume of retimed picture-only clips all the way down.
+
+    Final Cut Pro ignores ``srcEnable="video"`` on a clip that also has a ``timeMap``
+    and plays its sound at full level.
+    """
+    for clip in root.iter("asset-clip"):
+        if clip.attrib.get("srcEnable") == "video" and clip.find("timeMap") is not None and clip.find("adjust-volume") is None:
+            ET.SubElement(clip, "adjust-volume", {"amount": "-96dB"})
+
+
 class FCPDocument:
     """In-memory transactional wrapper around an FCPXML document."""
 
@@ -633,6 +644,7 @@ class FCPDocument:
             dest.parent.mkdir(parents=True, exist_ok=True)
             xml_dest = dest
 
+        _silence_retimed(self.root)
         normalize_tree(self.root)
         payload = self.to_xml_bytes()
 

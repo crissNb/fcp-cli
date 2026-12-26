@@ -126,7 +126,7 @@ For the settings of an operation: `fcp-cli schema title.add`.
 
 ### Targets
 
-`visual_changes_per_min`, `opening_visual_changes_per_min` (first 30 seconds), `voice_cuts_per_min`, `titles_per_min`, `sfx_per_min`, `music_db`, `music_under_speech_db` (how far music stays under the voice, measured by `fcp-cli project levels`), and `max_still_seconds`, which is one number.
+`visual_changes_per_min`, `opening_visual_changes_per_min` (first 30 seconds), `voice_cuts_per_min`, `titles_per_min`, `sfx_per_min`, `music_db`, `music_under_speech_db` (how far music stays under the voice, measured by `fcp-cli project levels`), `effects_under_speech_db` (the same for sounds and clip audio that run on under speech), and `max_still_seconds`, which is one number.
 
 Use the lowest and highest value over all finished projects. With only one project, allow about a third more and less. Leave out what does not matter for the style.
 

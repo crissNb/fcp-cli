@@ -148,6 +148,27 @@ class TestTimelineAndSpeed(unittest.TestCase):
             self.assertTrue(val.valid, val.to_dict())
 
 
+class MutedAndRetimed(unittest.TestCase):
+    """Final Cut Pro plays the sound of a picture-only clip once its speed is changed."""
+
+    def test_a_muted_clip_stays_silent_after_a_speed_change(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch("fcp_cli.ops.timeline_ops.probe_media", return_value=_fake_video()):
+            doc = FCPDocument.create(Path(tmp) / "p.fcpxml", project_name="Test", fps=60)
+            add_clip(doc, "/tmp/clipA.mov")
+            clips = {}
+            for name, muted, fast in (("muted fast", True, True), ("muted", True, False), ("loud fast", False, True)):
+                clips[name] = overlay_clip(doc, "/tmp/clipA.mov", at_time="1s", duration="4s", mute_audio=muted)["id"]
+                if fast:
+                    set_speed(doc, f"id:{clips[name]}", 2.0)
+            doc.save(validate=False)
+            again = FCPDocument.load(doc.path)
+            volumes = {}
+            for name, i in clips.items():
+                volume = resolve_one(again.sequence, f"id:{i}").element.find("adjust-volume")
+                volumes[name] = None if volume is None else volume.attrib["amount"]
+            self.assertEqual(volumes, {"muted fast": "-96dB", "muted": None, "loud fast": None})
+
+
 class CloseHoles(unittest.TestCase):
     def spans(self, doc) -> list[tuple[float, float]]:
         found = [c for c in collect_clips(doc.sequence) if c.lane == 1]

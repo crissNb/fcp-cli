@@ -35,6 +35,7 @@ SILENT_DB = -60.0  # quieter than this is not heard at all
 COVERED_DB = 3.0  # speech is hard to follow when the rest is nearly as loud
 COVERED_SECONDS = 0.4  # a single hit may cover a syllable
 JOIN_SECONDS = 0.35  # covered moments this close together are one place
+CONSTANT_SECONDS = 0.6  # a sound this long under speech is a layer, not a hit
 INAUDIBLE_DB = 32.0  # music this far under the voice might as well not be there
 MAX_ISSUES = 30
 
@@ -215,6 +216,23 @@ def level_report(doc: FCPDocument) -> dict[str, Any]:
                            "fix": f"Change its volume by {gap - sum(target) / 2:+.0f} dB"})
     if under:
         measured["music_under_speech_db"] = round(sum(g * t for g, t in under) / sum(t for _, t in under), 1)
+
+    least = want.get("effects_under_speech_db")
+    flagged = {i["id"] for i in issues}
+    for s in others if least and voice else []:
+        both = [n for n, p in (s.levels or {}).items() if n in talking and _db(p) > SILENT_DB]
+        if s.role == "music" or s.clip.clip_id in flagged or len(both) * STEP < CONSTANT_SECONDS - 1e-6:
+            continue
+        gap = _db(voice) - _db(sum((s.levels or {})[n] for n in both) / len(both))
+        if gap < least[0]:
+            now = _gain(s.clip, (min(both) + 0.5) * STEP - s.clip.timeline_offset.to_seconds())
+            better = math.floor(now + gap - least[0])
+            issues.append({
+                "code": "effect_under_speech", "severity": "style", "id": s.clip.clip_id, "at": round(min(both) * STEP, 1),
+                "duration": round(len(both) * STEP, 1), "under_speech_db": round(gap, 1), "suggested_db": better,
+                "message": f"{s.clip.name!r} plays {gap:.0f} dB under the voice, usually at least {least[0]:g}",
+                "fix": f"fcp-cli audio mute <project> id:{s.clip.clip_id}, or audio volume --db {better:g}, or move it into a pause",
+            })
 
     issues.sort(key=lambda i: (i["severity"] != "problem", i["at"]))
     out: dict[str, Any] = {

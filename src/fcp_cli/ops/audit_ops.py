@@ -40,7 +40,7 @@ ADVICE = {
 
 
 # Everything a profile's targets may set.
-MEASURES = (*ADVICE, "max_still_seconds", "music_db", "music_under_speech_db")
+MEASURES = (*ADVICE, "max_still_seconds", "music_db", "music_under_speech_db", "effects_under_speech_db")
 
 
 @dataclass

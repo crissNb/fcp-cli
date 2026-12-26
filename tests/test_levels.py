@@ -96,6 +96,21 @@ class Report(WithSound):
         with profiles.use(profiles.Profile("test", {**base.data, "targets": {"music_under_speech_db": [14, 24]}})):
             self.assertEqual(self.codes(level_report(self.doc)), ["music_under_speech"])
 
+    def test_a_sound_that_runs_on_under_speech_needs_more_room_than_a_hit(self) -> None:
+        base = profiles.load_profile("base")
+        strict = profiles.Profile("test", {**base.data, "targets": {"effects_under_speech_db": [24, 60]}})
+        for seconds, at, codes in ((2, 1, ["effect_under_speech"]), (0.4, 1, []), (1.8, 4.1, [])):  # long, short, in the pause
+            with self.subTest(seconds=seconds, at=at):
+                noise = call_op(self.doc, "sfx.add", {"sfx": tone(self.dir / f"n{seconds}.wav", seconds, -26), "at": at, "volume_db": 0}).value["id"]
+                self.assertEqual(self.codes(level_report(self.doc)), [])
+                with profiles.use(strict):
+                    issues = level_report(self.doc)["issues"]
+                    self.assertEqual([i["code"] for i in issues], codes)
+                    for issue in issues:  # the suggestion is enough
+                        set_volume(self.doc, f"id:{noise}", db=issue["suggested_db"])
+                        self.assertEqual(self.codes(level_report(self.doc)), [])
+                call_op(self.doc, "clip.remove", {"target": f"id:{noise}"})
+
     def test_retimed_sound_is_read_at_the_right_place(self) -> None:
         # Twice as fast, the silent part of the voice is at 2-3 s instead of 4-6 s.
         call_op(self.doc, "speed.set", {"target": f"id:{self.voice}", "rate": 2})
