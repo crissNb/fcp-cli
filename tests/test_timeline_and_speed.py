@@ -7,10 +7,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from helpers import element, project
+
 from fcp_cli.core.document import FCPDocument
 from fcp_cli.core.media import MediaInfo
-from fcp_cli.core.selectors import resolve_one
+from fcp_cli.core.selectors import collect_clips, resolve_one
 from fcp_cli.core.timecode import RationalTime
+from fcp_cli.ops.registry import call_op
 from fcp_cli.ops.marker_ops import add_chapter_marker, add_marker, list_markers
 from fcp_cli.ops.speed_ops import add_speed_ramp, freeze_frame, reverse_clip, set_speed
 from fcp_cli.ops.timeline_ops import (
@@ -18,6 +21,7 @@ from fcp_cli.ops.timeline_ops import (
     blade_clip,
     create_compound_clip,
     duplicate_clip,
+    insert_gap,
     overlay_clip,
     remove_clip,
     reorder_clip,
@@ -142,6 +146,46 @@ class TestTimelineAndSpeed(unittest.TestCase):
 
             val = doc.save(validate=True)
             self.assertTrue(val.valid, val.to_dict())
+
+
+class CloseHoles(unittest.TestCase):
+    def spans(self, doc) -> list[tuple[float, float]]:
+        found = [c for c in collect_clips(doc.sequence) if c.lane == 1]
+        return [(round(c.timeline_offset.to_seconds(), 3), round((c.timeline_offset + c.duration).to_seconds(), 3)) for c in found]
+
+    def test_the_shot_before_runs_on(self) -> None:
+        with project(clips=0) as doc:
+            insert_gap(doc, "10s")
+            overlay_clip(doc, "/tmp/v.mov", at_time=0, duration="2.9s", lane=1)
+            overlay_clip(doc, "/tmp/v.mov", at_time=3, duration="3s", lane=1)
+            overlay_clip(doc, "/tmp/v.mov", at_time=8, duration="2s", lane=1)
+            self.assertEqual(call_op(doc, "clip.close_holes", {}).value, {"closed": 1, "left": []})
+            self.assertEqual(self.spans(doc), [(0, 3), (3, 6), (8, 10)])  # two seconds of black are not a flicker
+
+    def test_the_next_shot_starts_earlier_when_the_file_is_over(self) -> None:
+        with project(clips=0) as doc:  # every file is 60 s long
+            insert_gap(doc, "10s")
+            overlay_clip(doc, "/tmp/v.mov", at_time=0, in_time="57.1s", duration="2.9s", lane=1)
+            late = overlay_clip(doc, "/tmp/v.mov", at_time=3, in_time="5s", duration="7s", lane=1)["id"]
+            call_op(doc, "clip.close_holes", {})
+            self.assertEqual(self.spans(doc), [(0, 2.9), (2.9, 10)])
+            self.assertEqual(element(doc, f"id:{late}").attrib["start"], "49/10s")
+
+    def test_a_hole_nothing_can_cover_is_named(self) -> None:
+        with project(clips=0) as doc:
+            insert_gap(doc, "10s")
+            overlay_clip(doc, "/tmp/v.mov", at_time=0, in_time="57.1s", duration="2.9s", lane=1)
+            overlay_clip(doc, "/tmp/v.mov", at_time=3, duration="7s", lane=1)
+            self.assertEqual(call_op(doc, "clip.close_holes", {}).value, {"closed": 0, "left": [2.9]})
+
+    def test_a_card_grows_with_its_background(self) -> None:
+        with project(clips=0) as doc:
+            insert_gap(doc, "10s")
+            call_op(doc, "clip.card", {"media": "/tmp/pic.png", "at": 0, "duration": 2.9, "background": "white"})
+            overlay_clip(doc, "/tmp/v.mov", at_time=3, duration="7s")
+            call_op(doc, "clip.close_holes", {})
+            ends = {round((c.timeline_offset + c.duration).to_seconds(), 3) for c in collect_clips(doc.sequence) if c.lane > 0}
+            self.assertEqual(ends, {3, 10})
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ from fcp_cli.core.timecode import RationalTime
 # Shorter pictures are flashes and counter steps, not something a viewer reads as a cut.
 BLINK = 0.2
 MAX_ISSUES = 30
+FLICKER = 0.25  # a black moment this short is an accident
 
 ADVICE = {
     "visual_changes_per_min": (
@@ -69,6 +70,19 @@ def _items(doc: FCPDocument) -> list[_Item]:
             kind = "picture"
         at = c.timeline_offset.to_seconds()
         out.append(_Item(c, at, at + c.duration.to_seconds(), kind))
+    return out
+
+
+def black_holes(doc: FCPDocument, longest: float, items: list[_Item] | None = None) -> list[tuple[float, float]]:
+    """Moments up to ``longest`` seconds with neither picture nor text, as (start, end)."""
+    shown = sorted((i.at, i.end) for i in (items or _items(doc)) if i.kind != "sound")
+    length = RationalTime.parse(doc.sequence.attrib.get("duration", "0s")).to_seconds()
+    half = doc.frame_duration.to_seconds() / 2
+    out, cursor = [], 0.0
+    for at, end in [*shown, (length, length)]:
+        if half < at - cursor <= longest + half:
+            out.append((cursor, at))
+        cursor = max(cursor, end)
     return out
 
 
@@ -226,9 +240,13 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
     for a, b, seen in sections:
         covered = [(t.at, t.end) for t in texts]
         at, rest = _longest_rest(a, b, covered)
-        if not seen and rest >= 0.25:
+        if not seen and rest > FLICKER:
             # A flicker is a mistake and so is a long hole, but a black second can be the joke.
             report("black_screen", "style" if 0.6 <= rest <= 2 else "problem", f"Nothing on screen for {rest:.2f}s", "Cover it with clip overlay, clip card, or generator solid, or remove the time", at=round(at, 3), duration=round(rest, 3))
+
+    if flickers := black_holes(doc, FLICKER, items):
+        report("black_flicker", "problem", f"The screen flickers black in {len(flickers)} place{'s' if len(flickers) > 1 else ''}, where one picture ends just before the next", "fcp-cli clip close-holes <project>",
+               at=round(flickers[0][0], 3), places=[[round(a, 3), round(b - a, 3)] for a, b in flickers])
 
     for it in texts:
         if all(abs(x) > half_w or abs(y) > 50 for x, y in _positions(it)):

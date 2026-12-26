@@ -284,6 +284,7 @@ op("clip.enable", timeline_ops.set_clip_enabled, "Turn clips on or off without r
 op("clip.gap", timeline_ops.insert_gap, "Insert empty time between main-storyline clips.", pos=("duration",),
    at_index=A(about="position in the main storyline, 0 is first"), example={"duration": 1})
 op("clip.open_time", timeline_ops.open_time, pos=("at_time", "duration"), example={"at": 14.2, "duration": 1.5})
+op("clip.close_holes", timeline_ops.close_holes, longest=A(type="duration", about="leave longer black moments alone"), example={})
 op("clip.jcut", _jcut, pos=("target_selector", "lead"), lead=A(type="duration", about="how early the sound starts"),
    example={"target": "@1", "lead": 0.4})
 op("clip.lcut", _lcut, pos=("target_selector", "trail"), trail=A(type="duration", about="how long the sound continues"),

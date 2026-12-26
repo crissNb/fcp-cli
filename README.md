@@ -102,7 +102,7 @@ A storyboard lists what is said and what is seen meanwhile:
 
 | To see | Run |
 |---|---|
-| All 84 operations, or one of them | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
+| All 85 operations, or one of them | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
 | Every storyboard key | `fcp-cli story schema` |
 | Undo the last change | `fcp-cli project undo video.fcpxml` |
 

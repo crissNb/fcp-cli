@@ -44,6 +44,7 @@ class EveryExample(unittest.TestCase):
         "transition.remove": [("transition.add", {"after": "0", "transition": "cross-dissolve"})],
         "audio.duck": [("audio.music_add", {"audio": "/tmp/music.mp3"})],
         "audio.drop": [("audio.music_add", {"audio": "/tmp/music.mp3"})],
+        "clip.close_holes": [("clip.open_time", {"at": 5, "duration": 0.1}), ("clip.overlay", {"media": "/tmp/o.mov", "at": 3, "duration": 2, "lane": 2})],
     }
 
     def test_examples_run_and_validate(self) -> None:

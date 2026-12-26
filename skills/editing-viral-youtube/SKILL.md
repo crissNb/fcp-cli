@@ -86,6 +86,8 @@ fcp-cli story build video.fcpxml storyboard.json --json
 fcp-cli project check video.fcpxml --json
 ```
 
+`black_flicker` means that pictures miss each other by a few frames: `fcp-cli clip close-holes video.fcpxml` closes all of them.
+
 Then check the sound. This reads the files themselves and lists every place where music or an effect covers the voice, with the volume that solves it.
 
 ```bash

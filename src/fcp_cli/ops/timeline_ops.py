@@ -14,6 +14,7 @@ from fcp_cli.core.errors import FcpCliError
 from fcp_cli.core.geometry import frame_region, position_attr
 from fcp_cli.core.selectors import ANCHORED_TAGS, CLIP_TAGS, ResolvedClip, resolve_one, resolve_selector
 from fcp_cli.core.timecode import RationalTime, TimeLike
+from fcp_cli.ops.audit_ops import FLICKER, _items, _past_the_end, black_holes
 
 
 def _ensure_adjust_transform(el: ET.Element) -> ET.Element:
@@ -579,6 +580,41 @@ def open_time(doc: FCPDocument, at_time: TimeLike, duration: TimeLike) -> dict[s
     elif rel.value >= clip.duration.value:
         index += 1
     return {**insert_gap(doc, duration, at_index=index, name="Pause"), "at_time": t.to_fcpxml()}
+
+
+def close_holes(doc: FCPDocument, longest: TimeLike = FLICKER) -> dict[str, Any]:
+    """Close short black moments between connected pictures.
+
+    The picture before runs on until the next one starts. When its file is over, the
+    next one starts earlier instead. The main storyline and everything on it stay put.
+    """
+    fd = doc.frame_duration
+    half = fd.to_seconds() / 2
+    closed, left = 0, []
+    for begin, end in black_holes(doc, RationalTime.parse(longest, frame_duration=fd).to_seconds()):
+        more = RationalTime.from_seconds(end - begin).snap_to_frame(fd)
+        items = _items(doc)
+        loose = [i for i in items if i.kind == "picture" and "lane" in i.el.attrib and i.el.find("timeMap") is None]
+        busy = {i.clip.lane for i in items if begin + half < i.at < end - half}
+        before = [i for i in loose if abs(i.end - begin) < half and i.clip.lane not in busy]
+        after = [i for i in loose if abs(i.at - end) < half and i.clip.lane not in busy]
+        if before and all(_past_the_end(doc, i) + more.to_seconds() < half for i in before if i.el.tag == "asset-clip"):
+            for i in before:
+                i.el.attrib["duration"] = (i.clip.duration + more).to_fcpxml()
+        elif after and all((i.clip.start - more - _file_start(doc, i.el)).to_seconds() > -half for i in after):
+            for i in after:
+                offset = RationalTime.parse(i.el.attrib.get("offset", "0s"))
+                i.el.attrib.update(offset=(offset - more).to_fcpxml(), start=(i.clip.start - more).to_fcpxml(), duration=(i.clip.duration + more).to_fcpxml())
+        else:
+            left.append(round(begin, 3))
+            continue
+        closed += 1
+    return {"closed": closed, "left": left}
+
+
+def _file_start(doc: FCPDocument, el: ET.Element) -> RationalTime:
+    asset = doc.get_asset(el.attrib.get("ref", ""))
+    return RationalTime.parse(asset.attrib.get("start", "0s")) if asset is not None else RationalTime.zero()
 
 
 def trim_clip(

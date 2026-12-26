@@ -96,6 +96,15 @@ class Problems(unittest.TestCase):
                 add_clip(doc, "/tmp/v.mov", duration="4s")
                 self.assertEqual([i["severity"] for i in audit(doc)["issues"] if i["code"] == "black_screen"], [severity])
 
+    def test_flickers_between_pictures_are_one_problem_with_every_place(self) -> None:
+        with project(clips=0) as doc:
+            insert_gap(doc, "10s")
+            for at, length in ((0, 2.9), (3, 1), (4, 1.95), (6, 4)):
+                overlay_clip(doc, "/tmp/v.mov", at_time=at, duration=f"{length}s", lane=1)
+            found = [i for i in audit(doc)["issues"] if i["code"] == "black_flicker"]
+            self.assertEqual([(i["severity"], i["places"]) for i in found], [("problem", [[2.9, 0.1], [5.95, 0.05]])])
+            self.assertIn("clip close-holes", found[0]["fix"])
+
     def test_text_over_a_solid_is_not_a_black_screen(self) -> None:
         with project(clips=1, seconds=4) as doc:
             insert_gap(doc, "3s")
