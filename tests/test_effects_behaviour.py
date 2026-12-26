@@ -145,6 +145,21 @@ class Region(unittest.TestCase):
             call_op(doc, "clip.storyline", {"media": [shot, shot], "at": 1})
             self.assertAlmostEqual(scene(doc, 2)["items"][1]["crop"][0], 0.1, places=2)
 
+    def test_a_clip_already_on_the_timeline_takes_a_region(self) -> None:
+        with project() as doc:
+            clip = resolve_one(doc.sequence, "@0", frame_duration=doc.frame_duration).element
+            for region in ([0.0, 0.2, 0.5, 0.9], [0.1, 0.2, 0.6, 0.7]):  # the second one replaces the first
+                call_op(doc, "motion.transform", {"target": "@0", "region": region})
+            self.assertEqual(len(clip.findall("adjust-crop")), 1)
+            it = scene(doc, 0.5)["items"][0]
+            self.assertEqual([round(v, 3) for v in it["crop"]], [0.1, 0.2, 0.6, 0.7])
+            self.assertAlmostEqual(it["w"], 1920, delta=1)
+            self.assertEqual([i["message"] for i in audit(doc)["issues"] if i["severity"] == "problem"], [])
+
+    def test_a_region_and_a_crop_do_not_mix(self) -> None:
+        with project() as doc, self.assertRaises(FcpCliError):
+            call_op(doc, "motion.transform", {"target": "@0", "region": [0.1, 0.2, 0.6, 0.7], "crop_rect": [1, 1, 1, 1]})
+
     def test_a_region_must_be_inside_the_picture(self) -> None:
         with project() as doc, self.assertRaises(FcpCliError):
             call_op(doc, "clip.overlay", {"media": "/tmp/rec.mov", "at": 1, "region": [0.6, 0.2, 0.1, 0.7]})

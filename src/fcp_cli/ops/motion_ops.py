@@ -17,6 +17,7 @@ from fcp_cli.core.document import FCPDocument
 from fcp_cli.core.errors import FcpCliError
 from fcp_cli.core.geometry import (
     merge_window,
+    frame_region,
     num,
     parse_pair,
     position_attr,
@@ -95,10 +96,14 @@ def set_transform(
     conform: str | None = None,
     crop_mode: str | None = None,
     crop_rect: tuple[float, float, float, float] | None = None,
+    region: tuple[float, float, float, float] | None = None,
 ) -> dict[str, Any]:
     """Set static look values. ``position``/``anchor`` are canvas pixels from the centre
     (+x right, +y up); ``crop_rect`` is left,top,right,bottom in percent of the clip's own size.
+    ``region`` shows only that part of the picture, enlarged to the frame, in place of any earlier crop.
     """
+    if region is not None and (crop_mode is not None or crop_rect is not None):
+        raise FcpCliError("region already crops the picture", hint="Use either region or crop_mode and crop_rect")
     clip = resolve_one(doc.sequence, selector, frame_duration=doc.frame_duration)
     el = clip.element
     if position is not None or scale is not None or rotation is not None or anchor is not None:
@@ -128,11 +133,15 @@ def set_transform(
             cf = ET.SubElement(el, "adjust-conform")
         cf.attrib["type"] = conform
 
-    if crop_mode is not None or crop_rect is not None:
-        mode = crop_mode or "trim"
+    if region is not None or crop_mode is not None or crop_rect is not None:
         old = el.find("adjust-crop")
         if old is not None:
             el.remove(old)
+    if region is not None:
+        ac = ET.SubElement(el, "adjust-crop", {"mode": "crop", "enabled": "1"})
+        ET.SubElement(ac, "crop-rect", frame_region(doc, el, region))
+    elif crop_mode is not None or crop_rect is not None:
+        mode = crop_mode or "trim"
         ac = ET.SubElement(el, "adjust-crop", {"mode": mode, "enabled": "1"})
         if crop_rect is not None:
             tag = "crop-rect" if mode == "crop" else "trim-rect"

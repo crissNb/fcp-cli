@@ -322,6 +322,7 @@ op("motion.transform", motion_ops.set_transform, "Set position, size, rotation, 
    anchor=A(type="point", about="pivot point"),
    crop_mode=A(about="trim cuts the edges off; crop also fills the frame", choices=("trim", "crop")),
    crop_rect=A(about="how much to cut from each side"),
+   region=A(about="show only this part, enlarged to fill the frame, such as a recording without its menu and title bars"),
    example={"target": "lane:1@0", "position": [480, 0], "scale": 0.5})
 op("motion.keyframe", motion_ops.add_keyframes, "Animate one property by hand.", pos=("selector", "target_attr"),
    aliases=("motion.keyframes",),
