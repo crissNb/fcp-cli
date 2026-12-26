@@ -517,6 +517,7 @@ def meme(
     duration: TimeLike | None = None,
     in_time: TimeLike | None = None,
     layout: str = "center",
+    position: tuple[float, float] | None = None,
     scale: float | None = None,
     text: str | None = None,
     style: str = "caption",
@@ -528,7 +529,7 @@ def meme(
     """Drop in a meme image, GIF-style clip, or reaction video.
 
     ``layout``: ``center``, ``left``, ``right``, ``corner`` (small, top right), or
-    ``full``. A meme video keeps its own sound unless ``keep_audio`` is false.
+    ``full``; ``position`` puts it exactly beside the thing it reacts to. A meme video keeps its own sound unless ``keep_audio`` is false.
     """
     places = {"center": (0.0, 0.0, 0.6), "left": (-0.27, 0.0, 0.45), "right": (0.27, 0.0, 0.45), "corner": (0.33, 0.3, 0.3), "full": (0.0, 0.0, 1.0)}
     if layout not in places:
@@ -541,7 +542,7 @@ def meme(
     ov = overlay_clip(
         doc, media_path, at_time=at_time, in_time=in_time,
         duration=duration if duration is not None else ("1.5s" if info.is_still else None),
-        position=(fx * w, fy * h), scale=sc, mute_audio=not has_sound,
+        position=position or (fx * w, fy * h), scale=sc, mute_audio=not has_sound,
         audio_role="effects" if has_sound else None, volume_db=volume_db if has_sound else None,
     )
     if layout != "full" or motion != "pop-in":

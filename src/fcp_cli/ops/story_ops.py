@@ -15,7 +15,7 @@ from typing import Any
 
 from fcp_cli.core.document import FCPDocument
 from fcp_cli.core.errors import FcpCliError, NotFoundError, describe_error, suggest
-from fcp_cli.core.media import probe_media
+from fcp_cli.core.media import named_media, probe_media
 from fcp_cli.core.selectors import ResolvedClip, collect_clips, resolve_one
 from fcp_cli.core.timecode import RationalTime
 from fcp_cli.ops.batch_ops import PLACEHOLDER, fill_refs, find_refs, primary_id
@@ -178,6 +178,8 @@ def _files_of(op: Op, params: dict[str, Any], folder: Path) -> tuple[dict[str, A
         p = Path(raw).expanduser()
         p = p if p.is_absolute() else folder / p
         if not p.is_file():
+            p = named_media(raw) or p
+        if not p.is_file():
             missing.append(raw)
         return str(p)
 
@@ -241,6 +243,8 @@ def plan_story(
     def locate(raw: Any, beat: int | None) -> str:
         p = Path(str(raw)).expanduser()
         p = p if p.is_absolute() else folder / p
+        if not p.is_file():
+            p = named_media(str(raw)) or p
         if check_files and not p.is_file():
             problem(beat, NotFoundError(f"File not found: {raw}", code="file_not_found", hint=f"Paths are relative to {folder}"))
         return str(p)

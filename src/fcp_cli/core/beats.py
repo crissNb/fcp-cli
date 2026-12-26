@@ -14,7 +14,8 @@ import shutil
 import subprocess
 from typing import Any
 
-from fcp_cli.core.errors import NotFoundError, ToolError
+from fcp_cli.core.errors import ToolError
+from fcp_cli.core.media import locate_media
 
 RATE = 200  # envelope samples per second: 5 ms, well under one video frame
 MIN_BPM, MAX_BPM = 70.0, 180.0
@@ -71,9 +72,7 @@ def detect_beats(path: str | Path, *, start: float = 0.0, max_duration: float = 
 
     Times are seconds from the beginning of the file.
     """
-    p = Path(path).expanduser().resolve()
-    if not p.is_file():
-        raise NotFoundError(f"Audio file not found: {p}", code="file_not_found")
+    p = locate_media(path)
     lo, hi = _envelopes(p, start, max_duration)
     n = min(len(lo), len(hi))
     if n < RATE * 2:

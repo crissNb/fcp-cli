@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 from typing import Any
 import xml.etree.ElementTree as ET
 
@@ -11,6 +12,7 @@ from fcp_cli.core.document import FCPDocument, is_silent
 from fcp_cli.core.media import analyze_loudness, probe_media
 from fcp_cli.core.errors import FcpCliError, NotFoundError, ToolError
 from fcp_cli.core.geometry import merge_window, read_curve, sample_curve, write_curve
+from fcp_cli.core.roles import misnamed_sounds
 from fcp_cli.core.selectors import collect_clips, resolve_one, resolve_selector
 from fcp_cli.core.timecode import RationalTime, TimeLike
 from fcp_cli.ops.speed_ops import set_speed
@@ -123,16 +125,17 @@ def duck_audio(
     m_end = m_start + music.duration.to_seconds()
 
     raw_windows: list[tuple[float, float]] = list(intervals or [])
+    misnamed = misnamed_sounds(doc)
     if dialogue_selector:
         for dlg in resolve_selector(doc.sequence, dialogue_selector, frame_duration=fd):
-            if dlg.element is music.element or _role(dlg.element).startswith(("music", "effects")) or dlg.element.tag in ("gap", "title"):
+            if dlg.element is music.element or _role(dlg.element).startswith(("music", "effects")) or dlg.element.tag in ("gap", "title") or id(dlg.element) in misnamed:
                 continue
             ds = dlg.timeline_offset.to_seconds()
             raw_windows.append((ds, ds + dlg.duration.to_seconds()))
     if not raw_windows:
         # Auto-collect all clips marked with dialogue audioRole
         for c in collect_clips(doc.sequence):
-            if _role(c.element).startswith("dialogue"):
+            if _role(c.element).startswith("dialogue") and id(c.element) not in misnamed:
                 cs = c.timeline_offset.to_seconds()
                 raw_windows.append((cs, cs + c.duration.to_seconds()))
 
@@ -407,7 +410,7 @@ def add_music(
     length = RationalTime.parse(target_dur, frame_duration=doc.frame_duration)
     lane = doc.free_lane_between(begin, begin + length, first=lane)
     if loudness is not None:
-        volume_db = _volume_for(audio_path, loudness, RationalTime.parse(in_time or "0s", frame_duration=doc.frame_duration), length)
+        volume_db = _volume_for(info.path, loudness, RationalTime.parse(in_time or "0s", frame_duration=doc.frame_duration), length)
     elif volume_db is None:
         volume_db = -18.0
     res = overlay_clip(
@@ -496,6 +499,28 @@ def voice_chain(
     if not done:
         raise NotFoundError(f"No voice clips match {selector!r}", code="no_voice", hint="Music, sound effects, and muted clips do not count. See: fcp-cli project info <project>")
     return {"clips": len(done), "ids": done[:20], "db": db, "effects": effects or []}
+
+
+def set_role(doc: FCPDocument, selector: str, role: str) -> dict[str, Any]:
+    """Say what a sound is, so that checks, ducking, and exports by role treat it right.
+
+    Final Cut Pro gives every file that is dropped on a timeline the role dialogue.
+    """
+    role = role.strip()
+    if not re.fullmatch(r"[^.?]+(\.[^.?]+)?", role):
+        raise FcpCliError(f"Not a role: {role!r}", code="bad_param_type", hint="Use dialogue, music, effects, or a role of your own, with a subrole after a dot: music.calm")
+    done: list[str] = []
+    for clip in resolve_selector(doc.sequence, selector, frame_duration=doc.frame_duration):
+        el = clip.element
+        if el.tag not in ("asset-clip", "audio"):
+            continue
+        el.attrib["role" if el.tag == "audio" else "audioRole"] = role
+        for source in el.findall("audio-channel-source"):
+            source.attrib["role"] = role
+        done.append(clip.clip_id)
+    if not done:
+        raise NotFoundError(f"No clips with sound match {selector!r}", code="no_match")
+    return {"clips": len(done), "ids": done[:20], "role": role}
 
 
 def drop_music(

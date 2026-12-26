@@ -267,6 +267,22 @@ class Gags(unittest.TestCase):
             for a, b in zip(steps, steps[1:]):
                 self.assertAlmostEqual(a["end"], b["at"], places=2)
 
+    def test_counter_counts_down(self) -> None:
+        with project() as doc:
+            call_op(doc, "title.counter", {"from": 3, "to": 1, "at": 1, "duration": 0.5, "hold": 0.25, "tick_sfx": None, "end_sfx": None})
+            texts = ["".join(s["el"].find("text").itertext()) for s in clips(doc, tag="title")]
+            self.assertEqual(texts, ["3", "2", "1"])
+
+    def test_a_meme_goes_exactly_where_it_is_told(self) -> None:
+        with project() as doc:
+            call_op(doc, "gag.meme", {"media": "/tmp/cat.png", "at": 1, "duration": 2, "layout": "corner", "position": [311, -219], "scale": 0.3, "motion": "none", "sfx": None})
+            meme = next(c["el"] for c in clips(doc, tag="video") + clips(doc, tag="asset-clip") if c["el"].attrib.get("lane"))
+            transform = meme.find("adjust-transform")
+            x, y = parse_pair(transform.attrib["position"], (0, 0))
+            self.assertAlmostEqual(x * 10.8, 311, delta=1)
+            self.assertAlmostEqual(y * 10.8, -219, delta=1)
+            self.assertEqual(parse_pair(transform.attrib["scale"], (1, 1)), (0.3, 0.3))
+
     def test_freeze_adds_time_and_keeps_the_rest_of_the_clip(self) -> None:
         with project(clips=2) as doc:
             call_op(doc, "gag.freeze", {"target": "@0", "at": 4, "hold": 1.5, "text": "me", "sfx": None})

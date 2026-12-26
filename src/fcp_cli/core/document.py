@@ -855,25 +855,3 @@ class FCPDocument:
         if markers:
             info["markers"] = markers
         return info
-
-    def diff(self, other: "FCPDocument") -> dict[str, Any]:
-        a = self.summary()
-        b = other.summary()
-        a_ids = {c["id"]: c for c in a["spine"] + a["anchored"] if c.get("id")}
-        b_ids = {c["id"]: c for c in b["spine"] + b["anchored"] if c.get("id")}
-        added = [c for cid, c in b_ids.items() if cid not in a_ids]
-        removed = [c for cid, c in a_ids.items() if cid not in b_ids]
-        modified = [
-            {"id": cid, "before": a_ids[cid], "after": b_ids[cid]}
-            for cid in a_ids.keys() & b_ids.keys()
-            if a_ids[cid] != b_ids[cid]
-        ]
-        return {
-            "duration_before": a["duration"],
-            "duration_after": b["duration"],
-            "spine_count_before": a["spine_count"],
-            "spine_count_after": b["spine_count"],
-            "added": added,
-            "removed": removed,
-            "modified": modified,
-        }

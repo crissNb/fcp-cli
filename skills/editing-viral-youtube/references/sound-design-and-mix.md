@@ -16,7 +16,7 @@ fcp-cli audio music-add video.fcpxml song.mp3 --at 0 --loudness -30 --json
 fcp-cli project levels video.fcpxml --json
 ```
 
-`project levels` adds up every clip at its place and volume. `speech_covered` names the clip that is too loud, when, and a volume that solves it. `music_inaudible` is a song nobody will hear. Speech is every clip with the role dialogue, which is also the role of clips without one.
+`project levels` adds up every clip at its place and volume. `speech_covered` names the clip that is too loud, when, and a volume that solves it. `music_inaudible` is a song nobody will hear. Speech is every clip with the role dialogue, which is also the role of clips without one. Final Cut Pro gives that role to every file dropped on a timeline, songs too. A sound that runs quietly under a voice is therefore counted as music or an effect, and `project check` names it; `audio.role` corrects it for good.
 
 Measure sources before mixing: `fcp-cli media loudness voiceover.wav --json`. YouTube turns loud videos down to about -14 LUFS and leaves quiet ones quiet. Final Cut Pro's meters have the last word after export.
 
@@ -41,6 +41,7 @@ Operations such as `callout.add`, `gag.meme`, and `title.counter` bring their ow
 
 - List songs in the storyboard's `music` and change them with `from_beat` when the subject changes.
 - `audio.drop` silences all music for a moment. It is the strongest sound effect there is, so use it before a punchline or a reveal, not every minute.
+- Look for songs in the user's own folders first: `fcp-cli media find --json` lists the `media_dirs` of the profile.
 - The song has to be licensed for the platform. Ask if it is not clear where a file came from.
 
 ## Fixing a voice

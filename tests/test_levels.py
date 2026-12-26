@@ -124,6 +124,20 @@ class Report(WithSound):
         self.assertEqual(level_report(self.doc)["not_measured"], ["hit"])
 
 
+class DroppedInByHand(WithSound):
+    def test_quiet_music_with_the_role_dialogue_is_measured_as_music(self) -> None:
+        call_op(self.doc, "clip.overlay", {"media": tone(self.dir / "m.wav", 10, -16), "at": 0, "audio_role": "dialogue", "volume_db": -20})
+        report = level_report(self.doc)
+        self.assertAlmostEqual(report["measured"]["music_under_speech_db"], 20, delta=0.5)
+
+    def test_a_style_may_ask_for_very_quiet_music(self) -> None:
+        call_op(self.doc, "audio.music_add", {"audio": tone(self.dir / "m.wav", 10, -51), "volume_db": 0, "fade_in": 0, "fade_out": 0})
+        self.assertEqual(self.codes(level_report(self.doc)), ["music_inaudible"])
+        base = profiles.load_profile("base")
+        with profiles.use(profiles.Profile("test", {**base.data, "targets": {"music_under_speech_db": [22, 38]}})):
+            self.assertEqual(self.codes(level_report(self.doc)), [])
+
+
 class MusicLoudness(WithSound):
     def test_loudness_sets_the_volume_from_the_file(self) -> None:
         for db in (-10, -30):

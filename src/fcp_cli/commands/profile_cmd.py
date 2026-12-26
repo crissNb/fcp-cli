@@ -74,6 +74,7 @@ def _show(args: argparse.Namespace) -> int:
         "caption_styles": sorted(prof.section("caption_styles")),
         "looks": {k: v.get("about", "") for k, v in prof.section("looks").items()},
         "sfx": sorted(prof.section("sfx")),
+        "assets": prof.section("assets"),
         "more": f"fcp-cli profile show {prof.name} --section text_styles",
     }
     emit(out, as_json=args.json)

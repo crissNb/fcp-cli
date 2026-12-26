@@ -27,7 +27,7 @@ Ask only what the files cannot tell you:
 - What kind of videos is it for, and what leads the edit: a voice, a talking head, or a song?
 - Which finished projects show the style best? Get the exported `.fcpxml` or `.fcpxmld` files.
 - What do they always do, and what do they never do?
-- Where are their own sound effects?
+- Where are their own sound effects, songs, images, and memes?
 
 ## 2. Measure finished projects
 
@@ -95,7 +95,7 @@ Write only what differs from the profile it builds on. This is a complete exampl
   "sfx": {
     "pop": {"files": ["Soft Pop"], "search": "pop", "volume_db": -16}
   },
-  "assets": {"sfx_dirs": ["~/Movies/Sounds"]}
+  "assets": {"sfx_dirs": ["~/Movies/Sounds"], "media_dirs": ["~/Movies/Images", "~/Music/Cooking"]}
 }
 ```
 
@@ -119,7 +119,7 @@ Only `name`, `description`, `when_to_use`, and `brief` are needed for a useful p
 | `looks` | named groups of effects |
 | `sfx` | sound names: exact `files` first, then a `search` if none is found |
 | `templates` | short names for the user's own titles and transitions, ending in one that comes with Final Cut Pro |
-| `assets` | `sfx_dirs`, folders with sounds |
+| `assets` | `sfx_dirs`, folders with sounds, and `media_dirs`, folders with the user's own images, memes, and songs; a file in them can be used by its name alone, and `fcp-cli media find` lists them |
 
 To see how a section is written, print one that works: `fcp-cli profile show chaotic-devlog --section looks`.
 For the settings of an operation: `fcp-cli schema title.add`.
@@ -161,6 +161,22 @@ Put the preview next to the one from step 2. Do the text, framing, and rhythm lo
 ## 6. Adjust
 
 Show the user the preview and ask what is wrong. Put every answer into the file: a number in `targets` or `defaults`, a look in `text_styles`, or a rule in `brief`. Then repeat steps 4 and 5.
+
+### Learn from the user's own changes
+
+The best lesson is an edit you made and the user then changed in Final Cut Pro. Ask for the export of their version, and compare it with yours:
+
+```bash
+fcp-cli project diff mine.fcpxml theirs.fcpxmld
+fcp-cli project diff mine.fcpxml theirs.fcpxmld --json
+```
+
+It matches clips by what they show, so it also works after Final Cut Pro has rewritten the file. `measured` and `habits` compare the two as a whole. `changed`, `replaced`, `removed`, and `added` list every clip that differs, and `shifts` shows where the timeline got longer or shorter.
+
+- Look for what happens more than once: all music 5 dB lower is a habit, one moved clip is not.
+- Put amounts into `targets`, `defaults`, and `sfx`, and choices into `brief`: what they added, what they removed, and where.
+- Ask about a change you cannot explain. Where an older rule and their edit disagree, their edit wins.
+- Leave both project files as they are.
 
 To use it without naming it each time, ask the user first, then run `fcp-cli profile use cozy-cooking` for this folder, or add `--global` for everywhere.
 

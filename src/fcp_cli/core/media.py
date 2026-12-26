@@ -9,9 +9,16 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import unicodedata
 
+from fcp_cli import profiles
+from fcp_cli.core.errors import NotFoundError, suggest
 from fcp_cli.core.timecode import RationalTime
 
+MEDIA_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".heic", ".heif", ".bmp", ".gif",
+    ".mov", ".mp4", ".m4v", ".webm", ".mkv", ".mp3", ".wav", ".m4a", ".aif", ".aiff", ".caf", ".flac", ".aac",
+}
 STILL_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".heic", ".heif", ".bmp"}
 
 
@@ -98,12 +105,46 @@ def _normalize_frame_duration(fps_frac: Fraction) -> RationalTime:
     return RationalTime(Fraction(1, 1) / fps_frac)
 
 
+def media_files() -> list[Path]:
+    """Everything in the profile's ``media_dirs``, in the order of the folders."""
+    out: list[Path] = []
+    for folder in profiles.active().asset_dirs("media_dirs"):
+        if folder.is_dir():
+            out += sorted(f for f in folder.resolve().rglob("*") if f.suffix.lower() in MEDIA_EXTENSIONS and not f.name.startswith(".") and f.is_file())
+    return out
+
+
+def _fold(name: str) -> str:
+    return unicodedata.normalize("NFC", name).lower()
+
+
+def named_media(name: str) -> Path | None:
+    """The file with this name, with or without its ending, in the profile's media folders."""
+    if len(Path(name).parts) != 1:
+        return None
+    files = media_files()
+    exact = (f for f in files if _fold(f.name) == _fold(name))
+    return next(exact, None) or next((f for f in files if _fold(f.stem) == _fold(name)), None)
+
+
+def locate_media(raw: str | Path) -> Path:
+    """The file at this path or, for a plain name, in the profile's media folders."""
+    p = Path(raw).expanduser()
+    if p.is_file():
+        return p.resolve()
+    if hit := named_media(str(raw)):
+        return hit
+    near = suggest(p.name, {f.name for f in media_files()}) if len(p.parts) == 1 else []
+    raise NotFoundError(
+        f"Media file not found: {raw}",
+        code="file_not_found",
+        hint=f"Did you mean {', '.join(near)}?" if near else "Check the path, or list the files in the profile's own folders with: fcp-cli media find",
+    )
+
+
 def probe_media(path: str | Path) -> MediaInfo:
     """Inspect a local video, audio, or still image file with ``ffprobe``."""
-    p = Path(path).expanduser().resolve()
-    if not p.is_file():
-        raise FileNotFoundError(f"Media file not found: {p}")
-
+    p = locate_media(path)
     ffprobe = shutil.which("ffprobe")
     if ffprobe is None:
         raise RuntimeError("ffprobe is required on PATH to probe media files")

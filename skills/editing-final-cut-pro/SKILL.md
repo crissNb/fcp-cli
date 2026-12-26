@@ -27,6 +27,12 @@ fcp-cli project preview edit.fcpxml --json
 
 A project from Final Cut Pro has to be exported first: File > Export XML. The resulting `.fcpxmld` works everywhere an `.fcpxml` does.
 
+To see what somebody changed in Final Cut Pro, compare their export with the version before it:
+
+```bash
+fcp-cli project diff before.fcpxml after.fcpxmld --json
+```
+
 **2. Look up.** Do not guess names or units.
 
 ```bash

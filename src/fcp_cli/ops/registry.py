@@ -483,6 +483,9 @@ op("audio.duck", audio_ops.duck_audio, "Lower music while someone speaks.", pos=
 op("audio.voice", audio_ops.voice_chain, "Give every voice clip the same level and effects.", pos=("selector",),
    db=A(about="voice level in dB"), effects=A(about="audio effects, in order"),
    example={"target": "all", "db": 4, "effects": ["limiter"]})
+op("audio.role", audio_ops.set_role, "Say whether a sound is dialogue, music, or an effect.", pos=("selector", "role"),
+   role=A(about="dialogue, music, effects, or a role of your own; a subrole follows a dot"),
+   example={"target": "@0", "role": "dialogue"})
 op("audio.drop", audio_ops.drop_music, pos=(), floor_db=A(about="level during the silence"),
    fade=A(about="seconds of fade on each side"), example={"at": 21.4, "duration": 1.2, "sfx": "record-scratch"})
 op("audio.enhance", audio_ops.enhance_audio, "Voice isolation, loudness, noise removal, and EQ.", pos=("selector",),
@@ -513,6 +516,7 @@ op("callout.add", gag_ops.callout, pos=("point",), point=A(type="focus", about="
    example={"point": [0.62, 0.4], "at": 6, "text": "this guy"})
 op("gag.meme", gag_ops.meme, pos=("media_path",),
    layout=A(about="placement", choices=("center", "left", "right", "corner", "full")),
+   position=A(about="exact place, instead of a layout; the size still comes from layout or scale"),
    keep_audio=A(about="play the meme's own sound; on when it has any"), motion=A(about="entrance", choices=look_ops.ENTRANCES),
    example={"media": "reaction.png", "at": 7.1, "duration": 1.2})
 op("gag.fast_talk", gag_ops.fast_talk, pos=("selector",), speed=A(about="how much faster"),

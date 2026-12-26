@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from fcp_cli import profiles
 from fcp_cli.core.document import FCPDocument
 from fcp_cli.core.geometry import parse_pair, read_curve, sample_curve, source_size, text_width
+from fcp_cli.core.roles import misnamed_sounds, written_role
 from fcp_cli.core.selectors import ResolvedClip, collect_clips
 from fcp_cli.core.timecode import RationalTime
 
@@ -283,7 +284,8 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
 
     lanes: dict[int, list[_Item]] = {}
     for it in items:
-        if "lane" in it.el.attrib:
+        # Overlapping sounds just mix, and Final Cut Pro itself puts them on one layer.
+        if "lane" in it.el.attrib and it.kind != "sound":
             lanes.setdefault(it.clip.lane, []).append(it)
     for lane, group in lanes.items():
         group.sort(key=lambda i: i.at)
@@ -305,13 +307,18 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
     minutes = length / 60 or 1.0
     changes = [a for i, (a, _, seen) in enumerate(sections) if seen or i]
     main_sound = [i for i in items if i.clip.lane == 0 and (i.kind == "sound" or i.el.tag == "asset-clip")]
-    music = [i for i in items if i.el.attrib.get("audioRole", "").startswith("music")]
+    misnamed = misnamed_sounds(doc, [i.clip for i in items])
+
+    def role(it: _Item) -> str:
+        return misnamed.get(id(it.el)) or (written_role(it.el) if "audioRole" in it.el.attrib else "")
+
+    music = [i for i in items if role(i) == "music"]
     measured: dict[str, Any] = {
         "duration": round(length, 2),
         "visual_changes_per_min": round(len(changes) / minutes, 1),
         "voice_cuts_per_min": round(len(main_sound) / minutes, 1),
         "titles_per_min": round(sum(t.el.tag == "title" and t.end - t.at >= 0.3 and not t.clip.name.startswith("Cap: ") for t in texts) / minutes, 1),
-        "sfx_per_min": round(sum(i.el.attrib.get("audioRole", "").startswith("effects") for i in items) / minutes, 1),
+        "sfx_per_min": round(sum(role(i) == "effects" for i in items) / minutes, 1),
         "songs": len(music),
     }
     if length >= 30:
@@ -321,6 +328,11 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
             low, high = want[key]
             if not low <= measured[key] <= high:
                 report(key, "style", f"{key.replace('_', ' ')} is {measured[key]:g}, usually {low} to {high}", more if measured[key] < low else less, measured=measured[key], target=want[key])
+
+    for it in items:
+        if id(it.el) in misnamed:
+            kind = misnamed[id(it.el)]
+            report("role", "style", f"{it.clip.name!r} runs quietly under the voice, but its role is dialogue", f"fcp-cli audio role <project> id:{it.clip.clip_id} {kind}", it)
 
     if "music_db" in want:
         low, high = want["music_db"]

@@ -102,8 +102,9 @@ A storyboard lists what is said and what is seen meanwhile:
 
 | To see | Run |
 |---|---|
-| All 85 operations, or one of them | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
+| All 86 operations, or one of them | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
 | Every storyboard key | `fcp-cli story schema` |
+| See what changed after editing in Final Cut Pro | `fcp-cli project diff video.fcpxml exported.fcpxmld` |
 | Undo the last change | `fcp-cli project undo video.fcpxml` |
 
 ## Limits

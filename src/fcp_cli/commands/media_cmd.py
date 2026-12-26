@@ -9,7 +9,7 @@ from fcp_cli import profiles
 from fcp_cli.catalog.registry import get_registry
 from fcp_cli.commands import Tree, choose_profile, cut, emit, pick_fields
 from fcp_cli.core.beats import detect_beats
-from fcp_cli.core.media import analyze_loudness, detect_peaks, detect_silence, probe_media
+from fcp_cli.core.media import analyze_loudness, detect_peaks, detect_silence, media_files, probe_media
 
 KINDS = ["video", "transition", "title", "generator", "audio", "audio-bundle", "sfx"]
 
@@ -43,6 +43,12 @@ def register(tree: Tree) -> None:
         p.add_argument("--skip", type=int, default=0, help="how many to skip")
         p.add_argument("--fields", default="name,category", help="comma-separated: name, category, kind, source, uid, path")
 
+    p = tree.add("media", "find", help="Search the images, memes, and songs in the profile's own media folders")
+    p.add_argument("query", nargs="?", default="", help="words in the file or folder name; everything when omitted")
+    p.add_argument("--limit", type=int, default=40, help="how many to show (default: 40; 0 for all)")
+    p.add_argument("--skip", type=int, default=0, help="how many to skip")
+    p.set_defaults(func=_find)
+
     p = tree.add("catalog", "list", help="List installed effects, titles, transitions, generators, and sounds")
     p.add_argument("--type", dest="kind", choices=KINDS, default=None, help="kind of item")
     p.add_argument("--query", default=None, help="words to look for")
@@ -60,6 +66,20 @@ def register(tree: Tree) -> None:
 
 def _probe(args: argparse.Namespace) -> int:
     emit(probe_media(args.file).to_dict(), as_json=args.json)
+    return 0
+
+
+def _find(args: argparse.Namespace) -> int:
+    with profiles.use(choose_profile(args)):
+        files = media_files()
+    words = args.query.lower().split()
+    found = [{"name": f.name, "folder": f.parent.name, "path": str(f)} for f in files]
+    found = [f for f in found if all(w in f"{f['folder']} {f['name']}".lower() for w in words)]
+    page, more = cut(found, args.limit, args.skip)
+    out: dict[str, Any] = {"items": page}
+    if more:
+        out["truncated"] = more
+    emit(out, as_json=args.json, text="\n".join(f"{f['folder']}/{f['name']}" for f in page) or "Nothing found. The folders are media_dirs in the profile's assets section.")
     return 0
 
 

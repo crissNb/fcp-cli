@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from helpers import SOUND, element, project
+from helpers import SOUND, element, project, secs
 
 from fcp_cli import profiles
 from fcp_cli.core.formats import resolve_format
@@ -156,6 +156,62 @@ class Problems(unittest.TestCase):
             set_transform(doc, "lane:1", position=(600, 0))
             self.assertNotIn("edge_visible", codes(audit(doc)))
             self.assertEqual(len(_sections(_items(doc), 10, doc)[1][2]), 2)
+
+
+class HandMadeSound(unittest.TestCase):
+    """Editing by hand stacks sounds on one layer, and Final Cut Pro calls every file dropped in "dialogue"."""
+
+    def test_sounds_may_overlap_on_one_layer(self) -> None:
+        with project(clips=2) as doc:
+            overlay_clip(doc, "/tmp/a.wav", at_time=1, duration="4s", lane=-1)
+            overlay_clip(doc, "/tmp/b.wav", at_time=3, duration="4s", lane=-1)
+            self.assertNotIn("overlap", codes(audit(doc)))
+
+    def test_a_song_dropped_in_by_hand_counts_as_a_song(self) -> None:
+        with project(clips=2) as doc:
+            for n in (0, 1):
+                set_volume(doc, f"@{n}", db=0)
+            overlay_clip(doc, "/tmp/song.wav", at_time=1, duration="15s", audio_role="dialogue", volume_db=-20)
+            report = audit(doc)
+            self.assertEqual(report["measured"]["songs"], 1)
+            issue = next(i for i in report["issues"] if i["code"] == "role")
+            self.assertEqual(issue["severity"], "style")
+            self.assertIn("audio role", issue["fix"])
+            call_op(doc, "audio.role", {"target": "name:song", "role": "music"})
+            report = audit(doc)
+            self.assertEqual(report["measured"]["songs"], 1)
+            self.assertNotIn("role", codes(report))
+
+    def test_a_second_voice_is_still_a_voice(self) -> None:
+        with project(clips=2) as doc:
+            for n in (0, 1):
+                set_volume(doc, f"@{n}", db=0)
+            overlay_clip(doc, "/tmp/friend.wav", at_time=1, duration="15s", audio_role="dialogue", volume_db=-3)
+            report = audit(doc)
+            self.assertEqual(report["measured"]["songs"], 0)
+            self.assertNotIn("role", codes(report))
+
+
+class Roles(unittest.TestCase):
+    def test_music_is_not_lowered_for_other_music(self) -> None:
+        with project(clips=1, seconds=20) as doc:
+            voice = element(doc, "@0")
+            voice.attrib.update(duration="5s", audioRole="dialogue")
+            set_volume(doc, "@0", db=0)
+            overlay_clip(doc, "/tmp/bed.wav", at_time=0, duration="9s", audio_role="dialogue", volume_db=-20)
+            song = add_music(doc, "/tmp/song.mp3", at_time=0, duration="18s", volume_db=-15)["id"]
+            res = call_op(doc, "audio.duck", {"music_target": f"id:{song}"}).value
+            self.assertEqual(res["windows"], 1)
+            times = [k.attrib["time"] for k in element(doc, f"id:{song}").iter("keyframe")]
+            self.assertLess(max(float(secs(t)) for t in times[:-1]), 6)
+
+    def test_a_role_must_look_like_one(self) -> None:
+        with project() as doc:
+            for role in ("", "a.b.c", "."):
+                with self.subTest(role=role), self.assertRaises(ValueError):
+                    call_op(doc, "audio.role", {"target": "@0", "role": role})
+            call_op(doc, "audio.role", {"target": "@0", "role": "music.calm"})
+            self.assertEqual(element(doc, "@0").attrib["audioRole"], "music.calm")
 
 
 class Targets(unittest.TestCase):

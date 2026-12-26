@@ -10,6 +10,7 @@ from fcp_cli.core.dtd import validate_all
 from fcp_cli.core.formats import REC709
 from fcp_cli.core.selectors import collect_clips
 from fcp_cli.core.timecode import RationalTime
+from fcp_cli.ops.compare_ops import compare
 
 
 def create_project(
@@ -115,9 +116,8 @@ def validate_project(path: str | Path, check_media_exists: bool = True) -> dict[
 
 
 def diff_projects(path_a: str | Path, path_b: str | Path) -> dict[str, Any]:
-    doc_a = FCPDocument.load(path_a)
-    doc_b = FCPDocument.load(path_b)
-    return doc_a.diff(doc_b)
+    """What changed between two versions of an edit, also after a round trip through Final Cut Pro."""
+    return compare(FCPDocument.load(path_a), FCPDocument.load(path_b))
 
 
 def undo_project(path: str | Path) -> dict[str, Any]:

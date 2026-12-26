@@ -8,6 +8,7 @@ from typing import Any
 from fcp_cli.commands import Tree, choose_profile, cut, emit, open_project, pick_fields
 from fcp_cli.commands.profile_cmd import check_defaults
 from fcp_cli.core.errors import EXIT_VALIDATION, FcpCliError
+from fcp_cli.ops.compare_ops import describe
 from fcp_cli.ops.project_ops import create_project, diff_projects, outline, redo_project, undo_project, validate_project
 
 # Values used when neither the command nor the profile gives one.
@@ -44,7 +45,7 @@ def register(tree: Tree) -> None:
         p.add_argument("--skip-media-check", action="store_true", help="do not check that media files exist")
         p.set_defaults(func=_validate)
 
-    p = tree.add("project", "diff", help="Compare two project files")
+    p = tree.add("project", "diff", help="Show what changed between two versions of an edit, such as after editing it in Final Cut Pro")
     p.add_argument("xml_a")
     p.add_argument("xml_b")
     p.set_defaults(func=_diff)
@@ -117,4 +118,6 @@ def _validate(args: argparse.Namespace) -> int:
 
 
 def _diff(args: argparse.Namespace) -> int:
-    return _print(diff_projects(args.xml_a, args.xml_b), args)
+    res = diff_projects(args.xml_a, args.xml_b)
+    emit(res, as_json=args.json, text=describe(res))
+    return 0

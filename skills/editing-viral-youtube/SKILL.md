@@ -53,6 +53,13 @@ fcp-cli media preview broll/run.mov broll/shop.mov --count 6 -o footage.jpg --js
 fcp-cli media preview broll/run.mov --from 60 --to 100 --count 16 -o run.jpg --json
 ```
 
+If the profile has `assets.media_dirs`, look there for the user's own logo, memes, and songs before looking anywhere else. A file in these folders can be used by its name alone.
+
+```bash
+fcp-cli media find --json
+fcp-cli media find "logo" --json
+```
+
 Screen recordings often show the game inside an editor window. Find the game's share of the picture, try it with `--region`, and use the same `region` in the storyboard:
 
 ```bash
@@ -109,7 +116,7 @@ fcp-cli project preview video.fcpxml --from 12 --to 16 --count 8 -o closer.jpg -
 
 Look for: shots that run into something else before they end, editor panels or black bars, text over faces or other text, arrows that miss, a picture that does not fit the words, and the same kind of shot many times in a row. The preview cannot draw transitions and most effects; it lists those.
 
-**9. Report.** Say how long the video is and what the check measured. List the jokes and on-screen text that were not in the script, because they speak in the user's name. Import only when asked: `fcp-cli fcp import video.fcpxml`.
+**9. Report.** Say how long the video is and what the check measured. List the jokes and on-screen text that were not in the script, because they speak in the user's name. Import only when asked: `fcp-cli fcp import video.fcpxml`. If the user changes the edit in Final Cut Pro afterwards, their export teaches the profile for next time: `fcp-cli project diff video.fcpxml theirs.fcpxmld`.
 
 ## Storyboard
 

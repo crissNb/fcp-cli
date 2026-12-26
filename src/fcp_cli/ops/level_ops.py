@@ -25,6 +25,7 @@ from fcp_cli import profiles
 from fcp_cli.core.document import FCPDocument, is_silent
 from fcp_cli.core.errors import ToolError
 from fcp_cli.core.preview import _source_time
+from fcp_cli.core.roles import misnamed_sounds, written_role
 from fcp_cli.core.selectors import ResolvedClip, collect_clips
 from fcp_cli.core.timecode import RationalTime
 
@@ -56,14 +57,16 @@ def _db(power: float) -> float:
 def _sounds(doc: FCPDocument) -> list[_Sound]:
     assets = {a.attrib["id"]: a for a in doc.resources.findall("asset")}
     out: list[_Sound] = []
-    for clip in collect_clips(doc.sequence):
+    clips = collect_clips(doc.sequence)
+    misnamed = misnamed_sounds(doc, clips)
+    for clip in clips:
         el = clip.element
         asset = assets.get(el.attrib.get("ref", ""))
         if el.tag not in ("asset-clip", "audio") or asset is None or asset.attrib.get("hasAudio") != "1":
             continue
         if el.attrib.get("enabled") == "0" or is_silent(el):
             continue
-        role = (el.attrib.get("audioRole") or el.attrib.get("role") or "dialogue").split(".")[0]
+        role = misnamed.get(id(el)) or written_role(el)
         path = doc.get_asset_media_path(asset.attrib["id"])
         out.append(_Sound(clip, path or "", asset, role))
     return out
@@ -196,6 +199,7 @@ def level_report(doc: FCPDocument) -> dict[str, Any]:
         issues.append(issue)
 
     measured: dict[str, Any] = {"speech_db": round(_db(voice), 1) if voice else None}
+    target = want.get("music_under_speech_db")
     under: list[tuple[float, float]] = []  # (dB under the voice, seconds) for each song that plays under speech
     talking = set(spoken)
     for s in sounds:
@@ -207,8 +211,7 @@ def level_report(doc: FCPDocument) -> dict[str, Any]:
         gap = _db(voice) - _db(sum(both) / len(both))
         under.append((gap, len(both) * STEP))
         base = {"id": s.clip.clip_id, "at": round(s.clip.timeline_offset.to_seconds(), 1), "severity": "style", "under_speech_db": round(gap, 1)}
-        target = want.get("music_under_speech_db")
-        if gap > INAUDIBLE_DB:
+        if gap > max(INAUDIBLE_DB, target[1] if target else 0):
             issues.append({**base, "code": "music_inaudible", "message": f"Music {s.clip.name!r} is {gap:.0f} dB under the voice and can hardly be heard",
                            "fix": "Raise it, or add it with loudness instead of volume_db"})
         elif target and not target[0] <= gap <= target[1]:
