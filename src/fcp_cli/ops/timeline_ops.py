@@ -8,7 +8,7 @@ from typing import Any
 import uuid
 import xml.etree.ElementTree as ET
 
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, silence
 from fcp_cli.core.media import MediaInfo, probe_media
 from fcp_cli.core.errors import FcpCliError
 from fcp_cli.core.geometry import frame_region, position_attr
@@ -102,14 +102,14 @@ def _build_media_element(
                 attrs["videoRole"] = video_role
             if info.has_video and not info.has_audio:
                 attrs["srcEnable"] = "video"
-            elif mute_audio and info.has_audio:
-                attrs["srcEnable"] = "video"
         el = ET.Element("asset-clip", attrs)
 
     if conform and info.has_video:
         ET.SubElement(el, "adjust-conform", {"type": conform})
 
-    if volume_db is not None and info.has_audio and not mute_audio:
+    if mute_audio and info.has_audio and info.has_video:
+        silence(el)
+    elif volume_db is not None and info.has_audio:
         av = _ensure_adjust_volume(el)
         av.attrib["amount"] = f"{volume_db:g}dB"
 

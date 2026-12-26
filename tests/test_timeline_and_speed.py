@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from helpers import element, project
 
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, is_silent, silence
 from fcp_cli.core.media import MediaInfo
 from fcp_cli.core.selectors import collect_clips, resolve_one
 from fcp_cli.core.timecode import RationalTime
@@ -148,25 +148,49 @@ class TestTimelineAndSpeed(unittest.TestCase):
             self.assertTrue(val.valid, val.to_dict())
 
 
-class MutedAndRetimed(unittest.TestCase):
-    """Final Cut Pro plays the sound of a picture-only clip once its speed is changed."""
+class Muted(unittest.TestCase):
+    """A muted clip keeps its sound, turned all the way down, so Final Cut Pro shows no volume that is not heard."""
 
-    def test_a_muted_clip_stays_silent_after_a_speed_change(self) -> None:
+    def test_muting_turns_the_volume_all_the_way_down(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch("fcp_cli.ops.timeline_ops.probe_media", return_value=_fake_video()):
             doc = FCPDocument.create(Path(tmp) / "p.fcpxml", project_name="Test", fps=60)
             add_clip(doc, "/tmp/clipA.mov")
             clips = {}
-            for name, muted, fast in (("muted fast", True, True), ("muted", True, False), ("loud fast", False, True)):
+            for name, muted, fast in (("muted fast", True, True), ("muted", True, False), ("loud fast", False, True), ("loud", False, False)):
                 clips[name] = overlay_clip(doc, "/tmp/clipA.mov", at_time="1s", duration="4s", mute_audio=muted)["id"]
                 if fast:
                     set_speed(doc, f"id:{clips[name]}", 2.0)
             doc.save(validate=False)
             again = FCPDocument.load(doc.path)
-            volumes = {}
+            found = {}
             for name, i in clips.items():
-                volume = resolve_one(again.sequence, f"id:{i}").element.find("adjust-volume")
-                volumes[name] = None if volume is None else volume.attrib["amount"]
-            self.assertEqual(volumes, {"muted fast": "-96dB", "muted": None, "loud fast": None})
+                el = resolve_one(again.sequence, f"id:{i}").element
+                volume = el.find("adjust-volume")
+                found[name] = (None if volume is None else volume.attrib["amount"], el.attrib.get("srcEnable"), is_silent(el))
+            self.assertEqual(found, {
+                "muted fast": ("-96dB", None, True), "muted": ("-96dB", None, True),
+                "loud fast": (None, None, False), "loud": (None, None, False),
+            })
+
+    def test_a_picture_only_clip_from_final_cut_gets_its_volume_down_on_save(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch("fcp_cli.ops.timeline_ops.probe_media", return_value=_fake_video()):
+            doc = FCPDocument.create(Path(tmp) / "p.fcpxml", project_name="Test", fps=60)
+            add_clip(doc, "/tmp/clipA.mov")
+            i = overlay_clip(doc, "/tmp/clipA.mov", at_time="1s", duration="4s", mute_audio=False)["id"]
+            resolve_one(doc.sequence, f"id:{i}").element.attrib["srcEnable"] = "video"
+            doc.save(validate=False)
+            el = resolve_one(FCPDocument.load(doc.path).sequence, f"id:{i}").element
+            self.assertEqual((el.attrib["srcEnable"], el.find("adjust-volume").attrib["amount"]), ("video", "-96dB"))
+
+    def test_silencing_replaces_fades_and_keyframes(self) -> None:
+        with project() as doc:
+            i = call_op(doc, "clip.overlay", {"media": "/tmp/a.mov", "at": 1, "duration": 2, "keep_audio": True}).value["id"]
+            call_op(doc, "audio.volume", {"target": f"id:{i}", "db": -3, "fade_in": 0.5})
+            el = resolve_one(doc.sequence, f"id:{i}").element
+            self.assertFalse(is_silent(el))
+            silence(el)
+            self.assertTrue(is_silent(el))
+            self.assertEqual(len(el.find("adjust-volume")), 0)
 
 
 class CloseHoles(unittest.TestCase):

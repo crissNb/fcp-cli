@@ -59,15 +59,41 @@ def _indent_xml(elem: ET.Element, level: int = 0) -> None:
         elem.tail = indent
 
 
-def _silence_retimed(root: ET.Element) -> None:
-    """Turn the volume of retimed picture-only clips all the way down.
+SILENT_DB = "-96dB"  # shown as minus infinity in Final Cut Pro
 
-    Final Cut Pro ignores ``srcEnable="video"`` on a clip that also has a ``timeMap``
-    and plays its sound at full level.
+
+def silence(clip: ET.Element) -> None:
+    """Turn a clip's sound all the way down, and leave it attached.
+
+    Switching the sound off with ``srcEnable="video"`` is not enough: Final Cut Pro then still
+    shows the sound at 0 dB, and plays it at that level once the clip has a ``timeMap``.
     """
+    if clip.attrib.get("srcEnable") == "video":
+        del clip.attrib["srcEnable"]
+    volume = clip.find("adjust-volume")
+    if volume is None:
+        volume = ET.SubElement(clip, "adjust-volume")
+    for child in list(volume):
+        volume.remove(child)
+    volume.attrib["amount"] = SILENT_DB
+
+
+def is_silent(clip: ET.Element) -> bool:
+    """True for a clip whose sound cannot be heard: switched off, or turned all the way down."""
+    if clip.attrib.get("srcEnable") == "video":
+        return True
+    volume = clip.find("adjust-volume")
+    if volume is None or volume.find(".//keyframe") is not None:
+        return False
+    return float(volume.attrib.get("amount", "0dB").removesuffix("dB")) <= -90
+
+
+def _turn_down_switched_off(root: ET.Element) -> None:
+    """Give picture-only clips the volume that is heard, so nothing in the project reads 0 dB and is silent."""
+    with_sound = {a.attrib.get("id") for a in root.iter("asset") if a.attrib.get("hasAudio") == "1"}
     for clip in root.iter("asset-clip"):
-        if clip.attrib.get("srcEnable") == "video" and clip.find("timeMap") is not None and clip.find("adjust-volume") is None:
-            ET.SubElement(clip, "adjust-volume", {"amount": "-96dB"})
+        if clip.attrib.get("srcEnable") == "video" and clip.attrib.get("ref") in with_sound and clip.find("adjust-volume") is None:
+            ET.SubElement(clip, "adjust-volume", {"amount": SILENT_DB})
 
 
 class FCPDocument:
@@ -644,7 +670,7 @@ class FCPDocument:
             dest.parent.mkdir(parents=True, exist_ok=True)
             xml_dest = dest
 
-        _silence_retimed(self.root)
+        _turn_down_switched_off(self.root)
         normalize_tree(self.root)
         payload = self.to_xml_bytes()
 

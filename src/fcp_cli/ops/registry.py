@@ -242,7 +242,7 @@ op("clip.add", timeline_ops.add_clip, "Add media to the main storyline (at the e
 op("clip.overlay", timeline_ops.overlay_clip, "Connect a video, image, or sound above or below the main storyline.",
    pos=("media_path",), hidden=("default_still_duration",),
    target_selector=A(about="attach to this clip instead of the one under the start time"),
-   mute_audio=A(about="silence the media's own sound", negative="keep-audio"),
+   mute_audio=A(about="turn the media's own sound all the way down", negative="keep-audio"),
    example={"media": "broll.mov", "at": 3, "duration": 2, "scale": 0.8})
 op("clip.card", look_ops.add_card, pos=("media_path",),
    motion=A(about="entrance", choices=look_ops.ENTRANCES),

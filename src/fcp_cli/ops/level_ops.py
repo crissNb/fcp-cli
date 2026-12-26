@@ -22,7 +22,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 
 from fcp_cli import profiles
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, is_silent
 from fcp_cli.core.errors import ToolError
 from fcp_cli.core.preview import _source_time
 from fcp_cli.core.selectors import ResolvedClip, collect_clips
@@ -61,7 +61,7 @@ def _sounds(doc: FCPDocument) -> list[_Sound]:
         asset = assets.get(el.attrib.get("ref", ""))
         if el.tag not in ("asset-clip", "audio") or asset is None or asset.attrib.get("hasAudio") != "1":
             continue
-        if el.attrib.get("enabled") == "0" or el.attrib.get("srcEnable") == "video":
+        if el.attrib.get("enabled") == "0" or is_silent(el):
             continue
         role = (el.attrib.get("audioRole") or el.attrib.get("role") or "dialogue").split(".")[0]
         path = doc.get_asset_media_path(asset.attrib["id"])

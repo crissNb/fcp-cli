@@ -15,7 +15,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 
 from fcp_cli.core import pngdraw
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, silence
 from fcp_cli.core.errors import FcpCliError
 from fcp_cli.core.geometry import num, position_attr, px_to_pct, write_curve
 from fcp_cli.core.media import probe_media
@@ -168,7 +168,8 @@ def freeze_label(
     for ch in list(frozen):
         if (ch.tag in ANCHORED_TAGS and "lane" in ch.attrib) or ch.tag in ("marker", "chapter-marker", "metadata", "note"):
             frozen.remove(ch)
-    frozen.attrib.update({"start": "0s", "duration": want.to_fcpxml(), "srcEnable": "video"})
+    frozen.attrib.update({"start": "0s", "duration": want.to_fcpxml()})
+    silence(frozen)
     for key in ("audioStart", "audioDuration"):
         frozen.attrib.pop(key, None)
     tm = ET.SubElement(frozen, "timeMap", {"frameSampling": "floor", "preservesPitch": "1"})
@@ -239,7 +240,8 @@ def instant_replay(
     for ch in list(again):
         if (ch.tag in ANCHORED_TAGS and "lane" in ch.attrib) or ch.tag in ("marker", "chapter-marker"):
             again.remove(ch)
-    again.attrib.update({"start": (clip.start + clip.duration - span).to_fcpxml(), "duration": span.to_fcpxml(), "srcEnable": "video"})
+    again.attrib.update({"start": (clip.start + clip.duration - span).to_fcpxml(), "duration": span.to_fcpxml()})
+    silence(again)
     rid = doc.tag_clip_id(again, doc.alloc_clip_id())
     if "lane" in el.attrib:
         again.attrib["offset"] = (RationalTime.parse(el.attrib.get("offset", "0s")) + clip.duration).to_fcpxml()

@@ -8,7 +8,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 
 from fcp_cli import profiles
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, is_silent, silence
 from fcp_cli.core.errors import FcpCliError, NotFoundError
 from fcp_cli.core.geometry import check_region, num, source_size
 from fcp_cli.core.selectors import resolve_one, resolve_selector
@@ -64,7 +64,7 @@ def apply_look(
             break
         else:
             missing.append(fx["name"])
-    if clip.element.tag == "asset-clip" and clip.element.attrib.get("srcEnable") != "video":
+    if clip.element.tag == "asset-clip" and not is_silent(clip.element):
         for fx in spec.get("audio", []):
             try:
                 add_audio_effect(doc, selector, fx)
@@ -103,7 +103,7 @@ def blur_background(
     bg = ET.Element(el.tag, {k: v for k, v in el.attrib.items() if k in ("ref", "name", "start", "duration", "tcFormat", "format")})
     bg.attrib["name"] = f"{clip.name} (background)"
     if bg.tag == "asset-clip":
-        bg.attrib["srcEnable"] = "video"
+        silence(bg)
     tm = el.find("timeMap")
     if tm is not None:
         bg.append(copy.deepcopy(tm))

@@ -7,7 +7,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 
 from fcp_cli.catalog.registry import get_registry
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, is_silent
 from fcp_cli.core.media import analyze_loudness, probe_media
 from fcp_cli.core.errors import FcpCliError, NotFoundError, ToolError
 from fcp_cli.core.geometry import merge_window, read_curve, sample_curve, write_curve
@@ -484,7 +484,7 @@ def voice_chain(
     done: list[str] = []
     for clip in resolve_selector(doc.sequence, selector, frame_duration=doc.frame_duration):
         role = clip.element.attrib.get("audioRole", "")
-        if clip.element.tag != "asset-clip" or clip.element.attrib.get("srcEnable") == "video" or role.startswith(("music", "effects")):
+        if clip.element.tag != "asset-clip" or is_silent(clip.element) or role.startswith(("music", "effects")):
             continue
         sel = f"id:{clip.clip_id}"
         if db is not None:

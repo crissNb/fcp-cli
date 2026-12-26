@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fcp_cli.core.beats import detect_beats
-from fcp_cli.core.document import FCPDocument
+from fcp_cli.core.document import FCPDocument, silence
 from fcp_cli.core.errors import FcpCliError
 from fcp_cli.core.media import probe_media
 from fcp_cli.core.selectors import resolve_one
@@ -137,7 +137,7 @@ def beat_montage(
         if it.get("region"):
             crop_to_region(doc, clip.element, it["region"])
         if clip.element.tag == "asset-clip" and info.has_audio:
-            clip.element.attrib["srcEnable"] = "video"
+            silence(clip.element)
         if info.is_still:
             apply_zoom(doc, sel, start_scale=1.0 if i % 2 == 0 else 1.12, end_scale=1.12 if i % 2 == 0 else 1.0)
         elif velocity and dur.to_seconds() >= 0.3:
