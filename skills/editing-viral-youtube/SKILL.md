@@ -86,6 +86,12 @@ fcp-cli story build video.fcpxml storyboard.json --json
 fcp-cli project check video.fcpxml --json
 ```
 
+Then check the sound. This reads the files themselves and lists every place where music or an effect covers the voice, with the volume that solves it.
+
+```bash
+fcp-cli project levels video.fcpxml --json
+```
+
 After changing the storyboard, build again with `--replace`. Without it, the new version is added after the old one.
 
 ```bash

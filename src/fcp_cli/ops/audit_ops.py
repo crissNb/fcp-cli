@@ -39,7 +39,7 @@ ADVICE = {
 
 
 # Everything a profile's targets may set.
-MEASURES = (*ADVICE, "max_still_seconds", "music_db")
+MEASURES = (*ADVICE, "max_still_seconds", "music_db", "music_under_speech_db")
 
 
 @dataclass
@@ -126,6 +126,20 @@ def _movement(it: _Item) -> list[tuple[float, float]]:
                 if v0 != v1:
                     spans.append((it.at + t0.to_seconds() - start, it.at + t1.to_seconds() - start))
     return spans
+
+
+def _past_the_end(doc: FCPDocument, it: _Item) -> float:
+    """Seconds of the clip, in the file's time, that lie after the end of the file."""
+    asset = doc.get_asset(it.el.attrib.get("ref", "")) if it.el.tag == "asset-clip" else None
+    if asset is None:
+        return 0.0
+    length = RationalTime.parse(asset.attrib.get("duration", "0s")).to_seconds()
+    if length <= 0:  # stills
+        return 0.0
+    end = RationalTime.parse(asset.attrib.get("start", "0s")).to_seconds() + length
+    points = it.el.findall("timeMap/timept")
+    used = max(RationalTime.parse(p.attrib["value"]).to_seconds() for p in points) if points else (it.clip.start + it.clip.duration).to_seconds()
+    return used - end
 
 
 def _longest_rest(a: float, b: float, busy: list[tuple[float, float]]) -> tuple[float, float]:
@@ -237,6 +251,11 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
                 report("edge_visible", "problem", f"The edge of {it.clip.name!r} shows inside the frame", "Raise its scale, or move it back to the center", it, at=round(shown, 3))
 
     frame = doc.frame_duration.to_seconds()
+    for it in items:
+        missing = _past_the_end(doc, it)
+        if missing > frame * 1.5:
+            report("runs_past_media", "problem", f"{it.clip.name!r} needs {missing:.2f}s more than its file has", "Shorten it, start earlier in the file, or slow it down", it, duration=round(missing, 3))
+
     lanes: dict[int, list[_Item]] = {}
     for it in items:
         if "lane" in it.el.attrib:

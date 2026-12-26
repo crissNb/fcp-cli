@@ -301,17 +301,20 @@ def detect_silence(
     }
 
 
-def analyze_loudness(path: str | Path, duration: float | None = None) -> dict:
+def analyze_loudness(path: str | Path, duration: float | None = None, start: float = 0.0) -> dict:
     """Measure integrated loudness (LUFS), loudness range (LRA), and true peak via EBU R128."""
     p = Path(path).expanduser().resolve()
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise RuntimeError("ffmpeg is required on PATH for loudness analysis")
 
-    cmd = [ffmpeg, "-hide_banner", "-nostats", "-i", str(p)]
+    cmd = [ffmpeg, "-hide_banner", "-nostats"]
+    if start > 0:
+        cmd += ["-ss", f"{start:.3f}"]
+    cmd += ["-i", str(p)]
     if duration is not None and duration > 0:
         cmd += ["-t", f"{duration:.3f}"]
-    cmd += ["-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"]
+    cmd += ["-vn", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     text = proc.stderr
 

@@ -67,6 +67,21 @@ class Measurements(unittest.TestCase):
 
 
 class Problems(unittest.TestCase):
+    def test_a_clip_longer_than_its_file_is_reported(self) -> None:
+        with project() as doc:  # every file is 60 s long
+            fits = overlay_clip(doc, "/tmp/fits.mov", at_time=0, in_time="55s", duration="5s")["id"]
+            late = overlay_clip(doc, "/tmp/late.mov", at_time=5, in_time="57s", duration="4s")["id"]
+            overlay_clip(doc, "/tmp/pic.png", at_time=0, duration="9s")
+            found = {i["id"]: i for i in audit(doc)["issues"] if i["code"] == "runs_past_media"}
+            self.assertEqual(set(found), {late}, fits)
+            self.assertEqual((found[late]["severity"], found[late]["duration"]), ("problem", 1))
+
+    def test_speed_counts_when_a_clip_is_compared_with_its_file(self) -> None:
+        with project() as doc:
+            a = overlay_clip(doc, "/tmp/late.mov", at_time=0, in_time="55s", duration="5s")["id"]
+            call_op(doc, "speed.set", {"target": f"id:{a}", "rate": 2})
+            self.assertNotIn("runs_past_media", codes(audit(doc)))
+
     def test_black_screen_is_reported_with_its_time(self) -> None:
         with project(clips=1, seconds=4) as doc:
             insert_gap(doc, "3s")

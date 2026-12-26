@@ -48,6 +48,7 @@ def fake_probe() -> Iterator[None]:
             continue
         if hasattr(m, "probe_media"):
             targets.append(patch(f"fcp_cli.ops.{mod}.probe_media", side_effect=fake_media))
+    targets.append(patch("fcp_cli.ops.audio_ops.analyze_loudness", return_value={"integrated_lufs": -14.0}))
     for t in targets:
         t.start()
     try:

@@ -589,7 +589,7 @@ def validate_semantic(root: ET.Element, check_media_exists: bool = True) -> list
                         ValidationIssue(
                             "warning",
                             "unducked_music",
-                            f"Music clip '{el.attrib.get('name', '')}' plays at {level} under speech; lower it or use audio duck",
+                            f"Music clip '{el.attrib.get('name', '')}' is set to {level} under speech; measure it with project levels, then lower it or use audio duck if it is too loud",
                             el.tag,
                         )
                     )

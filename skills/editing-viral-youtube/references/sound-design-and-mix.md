@@ -9,6 +9,15 @@ The profile sets these; change them only for a reason. Values are the clip's vol
 | Voice | +6 dB with a compressor and a limiter | – |
 | Music | about -20 dB, under the voice | -12 to 0 dB, it leads |
 
+A setting says little about how loud a file is: a quiet recording at 0 dB can be inaudible, and a loud effect at -9 dB can cover a sentence. So let `audio.music_add` measure the song and choose the volume, with `loudness` instead of `volume_db`: about 12 to 20 LUFS under the voice.
+
+```bash
+fcp-cli audio music-add video.fcpxml song.mp3 --at 0 --loudness -30 --json
+fcp-cli project levels video.fcpxml --json
+```
+
+`project levels` adds up every clip at its place and volume. `speech_covered` names the clip that is too loud, when, and a volume that solves it. `music_inaudible` is a song nobody will hear. Speech is every clip with the role dialogue, which is also the role of clips without one.
+
 Measure sources before mixing: `fcp-cli media loudness voiceover.wav --json`. YouTube turns loud videos down to about -14 LUFS and leaves quiet ones quiet. Final Cut Pro's meters have the last word after export.
 
 ## What gets a sound

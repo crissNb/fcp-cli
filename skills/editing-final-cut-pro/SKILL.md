@@ -53,10 +53,11 @@ fcp-cli apply edit.fcpxml plan.json --json
 ]
 ```
 
-**4. Check and preview.** `problem` must be fixed; `style` is advice. Then open the preview picture and look at the changed part.
+**4. Check and preview.** `problem` must be fixed; `style` is advice. `levels` finds speech that music or effects cover; run it after changing sound. Then open the preview picture and look at the changed part.
 
 ```bash
 fcp-cli project check edit.fcpxml --json
+fcp-cli project levels edit.fcpxml --json
 fcp-cli project preview edit.fcpxml --from 3 --to 8 --count 8 --json
 ```
 

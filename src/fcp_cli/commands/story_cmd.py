@@ -5,16 +5,18 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fcp_cli import profiles
 from fcp_cli.commands import Tree, choose_profile, emit, open_project, save
+from fcp_cli.core.document import FCPDocument
 from fcp_cli.core.errors import EXIT_VALIDATION, FcpCliError
 from fcp_cli.core.geometry import check_region
 from fcp_cli.core.media import probe_media
 from fcp_cli.core.preview import footage_sheet, pick_times, render_sheet
 from fcp_cli.core.speech import sentences, transcribe
 from fcp_cli.ops.audit_ops import audit
+from fcp_cli.ops.level_ops import level_report
 from fcp_cli.ops.story_ops import BEAT_KEYS, STORY_KEYS, build_story, plan_story
 
 
@@ -39,6 +41,10 @@ def register(tree: Tree) -> None:
     p = tree.add("project", "check", help="Find mistakes and compare the pacing with the profile")
     p.add_argument("xml", help="project file")
     p.set_defaults(func=_check)
+
+    p = tree.add("project", "levels", help="Measure how loud speech is against music and effects, and find where it is covered")
+    p.add_argument("xml", help="project file")
+    p.set_defaults(func=_levels)
 
     p = tree.add("project", "preview", help="Draw frames of the timeline as one picture, without Final Cut Pro")
     p.add_argument("xml", help="project file")
@@ -128,9 +134,17 @@ def _schema(args: argparse.Namespace) -> int:
 
 
 def _check(args: argparse.Namespace) -> int:
+    return _report(args, audit)
+
+
+def _levels(args: argparse.Namespace) -> int:
+    return _report(args, level_report)
+
+
+def _report(args: argparse.Namespace, measure: Callable[[FCPDocument], dict[str, Any]]) -> int:
     doc, prof = open_project(args)
     with profiles.use(prof):
-        res = audit(doc)
+        res = measure(doc)
     lines = [f"{'passed' if res['passed'] else 'problems found'} ({res['profile']}): " + ", ".join(f"{k}={v}" for k, v in res["measured"].items())]
     lines += [f"  [{i['severity']}] {'' if 'at' not in i else str(i['at']) + 's '}{i['message']}. {i['fix']}" for i in res["issues"]]
     emit(res, as_json=args.json, text="\n".join(lines))

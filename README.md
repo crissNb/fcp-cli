@@ -80,6 +80,7 @@ fcp-cli media transcribe voiceover.wav
 fcp-cli project create video.fcpxml --profile chaotic-devlog
 fcp-cli story build video.fcpxml storyboard.json
 fcp-cli project check video.fcpxml
+fcp-cli project levels video.fcpxml
 fcp-cli project preview video.fcpxml
 fcp-cli fcp import video.fcpxml
 ```

@@ -38,7 +38,7 @@ fcp-cli project check finished.fcpxmld --profile none --json
 fcp-cli project info finished.fcpxmld --limit 0 --json
 ```
 
-The first gives the pacing under `measured`. The second lists every clip with its layer, role, and volume. Look there for the usual music and voice volume, and for sounds that come back often.
+The first gives the pacing under `measured`. The second lists every clip with its layer, role, and volume. Look there for the usual music and voice volume, and for sounds that come back often. `fcp-cli project levels` measures how far the music really is under the voice, which depends on the song as well as on its volume.
 
 Text styles are in the file itself. Count them to find the fonts and sizes used most:
 
@@ -126,7 +126,7 @@ For the settings of an operation: `fcp-cli schema title.add`.
 
 ### Targets
 
-`visual_changes_per_min`, `opening_visual_changes_per_min` (first 30 seconds), `voice_cuts_per_min`, `titles_per_min`, `sfx_per_min`, `music_db`, and `max_still_seconds`, which is one number.
+`visual_changes_per_min`, `opening_visual_changes_per_min` (first 30 seconds), `voice_cuts_per_min`, `titles_per_min`, `sfx_per_min`, `music_db`, `music_under_speech_db` (how far music stays under the voice, measured by `fcp-cli project levels`), and `max_still_seconds`, which is one number.
 
 Use the lowest and highest value over all finished projects. With only one project, allow about a third more and less. Leave out what does not matter for the style.
 

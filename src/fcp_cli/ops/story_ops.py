@@ -29,7 +29,7 @@ STORY_KEYS = {
     "voice": "recorded voice, or talking-head video",
     "words": "word timings: a .json or .srt file, or a list of {word, start, end}",
     "beats": "list of beats, in order",
-    "music": "list of {file, in, from_beat, volume_db}",
+    "music": "list of {file, in, from_beat, loudness or volume_db}",
     "captions": "caption style name, or null for none (default: the profile's choice)",
 }
 BEAT_KEYS = {
@@ -498,7 +498,7 @@ def build_story(
         left = probe_media(song["file"]).duration.to_seconds() - float(song.get("in", 0))
         if left < end - start - 0.1:
             notes.append(f"music {Path(song['file']).name} ends {end - start - left:.1f}s before the next song; add another from_beat")
-        extra = {k: song[k] for k in ("in", "volume_db", "fade_in", "fade_out") if k in song}
+        extra = {k: song[k] for k in ("in", "volume_db", "loudness", "fade_in", "fade_out") if k in song}
         run(song["from_beat"], "audio.music_add", {"audio": song["file"], "at": base + start, "duration": min(left, end - start), **extra})
 
     show_id: str | None = None

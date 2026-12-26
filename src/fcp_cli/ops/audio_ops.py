@@ -8,13 +8,15 @@ import xml.etree.ElementTree as ET
 
 from fcp_cli.catalog.registry import get_registry
 from fcp_cli.core.document import FCPDocument
-from fcp_cli.core.media import probe_media
-from fcp_cli.core.errors import FcpCliError, NotFoundError
+from fcp_cli.core.media import analyze_loudness, probe_media
+from fcp_cli.core.errors import FcpCliError, NotFoundError, ToolError
 from fcp_cli.core.geometry import merge_window, read_curve, sample_curve, write_curve
 from fcp_cli.core.selectors import collect_clips, resolve_one, resolve_selector
 from fcp_cli.core.timecode import RationalTime, TimeLike
 from fcp_cli.ops.speed_ops import set_speed
 from fcp_cli.ops.timeline_ops import overlay_clip
+
+MAX_VOLUME_DB = 12.0  # as far as the volume slider in Final Cut Pro goes
 
 
 def _ensure_adjust_volume(el: ET.Element) -> ET.Element:
@@ -353,6 +355,16 @@ def remove_audio_effect(doc: FCPDocument, selector: str, effect_name: str) -> di
     return {"clip": clip.name, "removed": removed}
 
 
+def _volume_for(path: str | Path, loudness: float, start: RationalTime, length: RationalTime) -> float:
+    """The volume at which this part of a file plays at ``loudness`` LUFS."""
+    found = analyze_loudness(path, duration=length.to_seconds(), start=start.to_seconds())["integrated_lufs"]
+    if found is None:
+        raise ToolError(f"Could not measure the loudness of {Path(path).name}", hint="Give volume_db instead")
+    if found <= -69:  # what the meter shows for silence
+        raise FcpCliError(f"{Path(path).name} is silent in the part that plays", hint="Choose another in, or give volume_db")
+    return max(-60.0, min(MAX_VOLUME_DB, round(loudness - found, 1)))
+
+
 def add_music(
     doc: FCPDocument,
     audio_path: str | Path,
@@ -360,7 +372,8 @@ def add_music(
     at_time: TimeLike = "0s",
     duration: TimeLike | None = None,
     in_time: TimeLike | None = None,
-    volume_db: float = -18.0,
+    volume_db: float | None = None,
+    loudness: float | None = None,
     fade_in: TimeLike = "1s",
     fade_out: TimeLike = "2s",
     lane: int | None = -10,
@@ -369,8 +382,12 @@ def add_music(
     """Attach background music under the timeline, with its level and fades set.
 
     ``in_time`` starts the song partway through. Without ``duration`` it runs to the
-    end of the timeline or of the song.
+    end of the timeline or of the song. ``loudness`` (LUFS) measures the part that plays
+    and sets the volume from it, so quiet and loud recordings end up equally loud; without
+    it and ``volume_db`` the volume is -18 dB.
     """
+    if volume_db is not None and loudness is not None:
+        raise FcpCliError("Give either volume_db or loudness, not both")
     if lane is None:
         lane = -10
     seq_dur = RationalTime.parse(doc.sequence.attrib.get("duration", "0s"))
@@ -387,7 +404,12 @@ def add_music(
         target_dur = info.duration
 
     begin = RationalTime.parse(at_time, frame_duration=doc.frame_duration)
-    lane = doc.free_lane_between(begin, begin + RationalTime.parse(target_dur, frame_duration=doc.frame_duration), first=lane)
+    length = RationalTime.parse(target_dur, frame_duration=doc.frame_duration)
+    lane = doc.free_lane_between(begin, begin + length, first=lane)
+    if loudness is not None:
+        volume_db = _volume_for(audio_path, loudness, RationalTime.parse(in_time or "0s", frame_duration=doc.frame_duration), length)
+    elif volume_db is None:
+        volume_db = -18.0
     res = overlay_clip(
         doc,
         audio_path,

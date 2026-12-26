@@ -102,6 +102,7 @@ class Op:
     args: tuple[Arg, ...]
     hidden: tuple[str, ...] = ()
     example: dict[str, Any] = field(default_factory=dict)
+    either: tuple[str, ...] = ()  # alternatives: giving one ignores the profile's value for the others
 
     @property
     def cli(self) -> tuple[str, ...]:
@@ -180,6 +181,7 @@ def op(
     hidden: tuple[str, ...] = (),
     aliases: tuple[str, ...] = (),
     example: dict[str, Any] | None = None,
+    either: tuple[str, ...] = (),
     **over: A,
 ) -> None:
     """Register an operation. ``pos`` lists command-line positionals by parameter name."""
@@ -206,7 +208,7 @@ def op(
             )
         )
     args.sort(key=lambda a: pos.index(a.param) if a.positional else len(pos))
-    OPS[name] = Op(name, fn, doc, tuple(args), hidden, example or {})
+    OPS[name] = Op(name, fn, doc, tuple(args), hidden, example or {}, either)
     for alias in aliases:
         ALIASES[alias] = name
 
@@ -490,7 +492,10 @@ op("audio.pan", audio_ops.set_pan, "Move sound left or right.", pos=("selector",
 op("audio.mute", audio_ops.mute_audio_range, "Silence part of a clip.", pos=("selector",), hidden=("fade_in", "fade_out"),
    example={"target": "@0", "at": 2, "duration": 0.5})
 op("audio.music_add", audio_ops.add_music, "Add background music.", pos=("audio_path",),
-   audio_path=A("audio", "file", "music file"), example={"audio": "song.mp3", "at": 0, "volume_db": -20})
+   audio_path=A("audio", "file", "music file"), either=("volume_db", "loudness"),
+   volume_db=A(about="volume setting in dB; -18 when neither this nor loudness is given"),
+   loudness=A(about="play it this loud, in LUFS, however loud the file is; instead of volume_db"),
+   example={"audio": "song.mp3", "at": 0, "loudness": -30})
 op("sfx.add", audio_ops.add_sfx, "Place a sound effect.", pos=("sfx_query_or_path",),
    sfx_query_or_path=A("sfx", "text", "cue such as pop, whoosh, impact; a catalog search; or a file"),
    volume_db=A(about="level in dB; the profile's cue level when omitted"), speed=A(about="play faster or slower"),
@@ -707,7 +712,10 @@ def bind(op_: Op, params: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any
         return used
 
     take(params, True)
-    from_profile = take(profiles.active().defaults_for(op_.name), False)
+    mine = profiles.active().defaults_for(op_.name)
+    if any(name in given for name in op_.either):
+        mine = {k: v for k, v in mine.items() if k not in op_.either}
+    from_profile = take(mine, False)
     missing = [a.name for a in op_.args if a.required and a.param not in given]
     if missing:
         raise FcpCliError(
