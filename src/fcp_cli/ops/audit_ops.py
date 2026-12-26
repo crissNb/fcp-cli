@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 from fcp_cli import profiles
 from fcp_cli.core.document import FCPDocument
-from fcp_cli.core.geometry import parse_pair, read_curve, sample_curve, text_width
+from fcp_cli.core.geometry import parse_pair, read_curve, sample_curve, source_size, text_width
 from fcp_cli.core.selectors import ResolvedClip, collect_clips
 from fcp_cli.core.timecode import RationalTime
 
@@ -86,17 +86,24 @@ def black_holes(doc: FCPDocument, longest: float, items: list[_Item] | None = No
     return out
 
 
-def _covers_frame(it: _Item) -> bool:
+def _covers_frame(it: _Item, doc: FCPDocument) -> bool:
     """True when nothing below this picture can be seen."""
     tr, blend = it.el.find("adjust-transform"), it.el.find("adjust-blend")
     if blend is not None and (blend.attrib.get("amount", "1") != "1" or blend.find("param") is not None):
         return False
     if it.el.find("adjust-crop") is not None and it.el.find("adjust-crop").attrib.get("mode") != "pan":
         return False
-    return tr is None or min(parse_pair(tr.attrib.get("scale"), (1.0, 1.0))) >= 0.99
+    sx, sy = parse_pair(tr.attrib.get("scale"), (1.0, 1.0)) if tr is not None else (1.0, 1.0)
+    conform = it.el.find("adjust-conform")
+    if conform is None or conform.attrib.get("type", "fit") == "fit":
+        # A picture of another shape is fitted inside the frame, so two of its sides stay open.
+        (w, h), (cw, ch) = source_size(doc, it.el), doc.canvas_size
+        shape = (w / h) / (cw / ch)
+        sx, sy = sx * min(1.0, shape), sy * min(1.0, 1 / shape)
+    return min(sx, sy) >= 0.99
 
 
-def _sections(items: list[_Item], length: float) -> list[tuple[float, float, list[_Item]]]:
+def _sections(items: list[_Item], length: float, doc: FCPDocument) -> list[tuple[float, float, list[_Item]]]:
     """Split the timeline wherever the visible pictures change; items are listed top first."""
     pics = sorted((i for i in items if i.kind == "picture" and i.end - i.at >= BLINK), key=lambda i: -i.clip.lane)
     edges = sorted({0.0, length, *(round(t, 4) for i in pics for t in (i.at, i.end) if t < length)})
@@ -108,7 +115,7 @@ def _sections(items: list[_Item], length: float) -> list[tuple[float, float, lis
         for i in pics:
             if i.at <= a + 0.002 and i.end >= b - 0.002:
                 seen.append(i)
-                if _covers_frame(i):
+                if _covers_frame(i, doc):
                     break
         if out and [id(i) for i in out[-1][2]] == [id(i) for i in seen]:
             out[-1] = (out[-1][0], b, seen)
@@ -223,7 +230,7 @@ def audit(doc: FCPDocument) -> dict[str, Any]:
     half_w = w / h * 50.0
     length = RationalTime.parse(doc.sequence.attrib.get("duration", "0s")).to_seconds()
     items = _items(doc)
-    sections = _sections(items, length)
+    sections = _sections(items, length, doc)
     texts = [i for i in items if i.kind == "text"]
     issues: list[dict[str, Any]] = []
 

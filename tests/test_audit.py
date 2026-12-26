@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from helpers import SOUND, project
+from helpers import SOUND, element, project
 
 from fcp_cli import profiles
+from fcp_cli.core.formats import resolve_format
 from fcp_cli.ops.audio_ops import add_music, add_sfx, set_volume
-from fcp_cli.ops.audit_ops import audit
+from fcp_cli.ops.audit_ops import _items, _sections, audit
 from fcp_cli.ops.effects_ops import add_solid
 from fcp_cli.ops.registry import call_op
 from fcp_cli.ops.motion_ops import apply_zoom_punch, set_transform
@@ -146,6 +147,15 @@ class Problems(unittest.TestCase):
         with project() as doc:
             set_transform(doc, "@0", position=(300, 0))
             self.assertIn("edge_visible", codes(audit(doc)))
+
+    def test_a_narrow_picture_at_full_height_does_not_cover_the_frame(self) -> None:
+        with project() as doc:
+            overlay_clip(doc, "/tmp/cutout.mov", at_time=2, duration=3, lane=1)
+            asset = doc.get_asset(element(doc, "lane:1").attrib["ref"])
+            asset.set("format", doc.get_or_create_format(resolve_format("900x1080", 60)))
+            set_transform(doc, "lane:1", position=(600, 0))
+            self.assertNotIn("edge_visible", codes(audit(doc)))
+            self.assertEqual(len(_sections(_items(doc), 10, doc)[1][2]), 2)
 
 
 class Targets(unittest.TestCase):
