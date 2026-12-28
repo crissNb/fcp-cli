@@ -2,17 +2,15 @@
 
 A profile is one JSON file that teaches `fcp-cli` a creator's style. With it, an agent edits like that creator without being told every time.
 
-**For you:** open your agent (Claude Code or another one) in this folder and say:
+**Fastest way:** once you have run `fcp-cli setup`, export an existing Final Cut Pro event or project (File > Export XML), open your agent, and say:
 
-> Read how-to-add-new-profile.md and make a profile for my videos.
+> Create a profile from MyEvent.fcpxmld.
 
-It helps to have two to four finished projects ready. In Final Cut Pro, select a project and choose File > Export XML.
-
-**For the agent:** the rest of this file is for you. Copy the checklist and tick it off.
+The bundled `creating-editing-profiles` skill handles the rest automatically. The guide below is the full reference if you want to inspect the schema or build a profile by hand.
 
 ```
 - [ ] 1. Ask about the style
-- [ ] 2. Measure finished projects
+- [ ] 2. Analyze finished projects or an exported event
 - [ ] 3. Write the profile
 - [ ] 4. Check it; fix and repeat until it loads
 - [ ] 5. Try it on a short edit and show the user
@@ -29,27 +27,25 @@ Ask only what the files cannot tell you:
 - What do they always do, and what do they never do?
 - Where are their own sound effects, songs, images, and memes?
 
-## 2. Measure finished projects
+## 2. Analyze finished projects or an exported event
 
-Numbers from real projects beat descriptions. For each one:
+Numbers from real projects beat descriptions. Pass an exported Event (`.fcpxmld`), one or more project XMLs, or a folder of exports to `profile analyze`:
 
 ```bash
-fcp-cli project check finished.fcpxmld --profile none --json
-fcp-cli project info finished.fcpxmld --limit 0 --json
+fcp-cli profile analyze MyEvent.fcpxmld --json
+fcp-cli profile analyze finished-1.fcpxmld finished-2.fcpxmld --json
 ```
 
-The first gives the pacing under `measured`. The second lists every clip with its layer, role, and volume. Look there for the usual music and voice volume, and for sounds that come back often. `fcp-cli project levels` measures how far the music really is under the voice, which depends on the song as well as on its volume.
-
-Text styles are in the file itself. Count them to find the fonts and sizes used most:
+This lists every timeline in the event, skips empty or sub-5-second scratch timelines, and extracts pacing targets, music and voice volumes, real speech-vs-music margins via `fcp-cli project levels`, clustered fonts and text positions, recurring sound effects and effects, and candidate `sfx_dirs` and `media_dirs`. To inspect only specific timelines inside a multi-project event, pass `--project`:
 
 ```bash
-grep -oh '<text-style font[^>]*' finished.fcpxmld/Info.fcpxml | sort | uniq -c | sort -rn | head -20
+fcp-cli profile analyze MyEvent.fcpxmld --project "Episode 4" --json
 ```
 
 Then look at the edit, because numbers do not show taste. Preview a busy part and a calm part, and open the pictures:
 
 ```bash
-fcp-cli project preview finished.fcpxmld --from 0 --to 30 --count 24 -o opening.jpg --json
+fcp-cli project preview MyEvent.fcpxmld --project "Episode 4" --from 0 --to 30 --count 24 -o opening.jpg --json
 ```
 
 No finished projects? Use the user's answers, start from the closest included profile, and tell the user that the numbers are guesses.

@@ -1,0 +1,15 @@
+{
+  "skills": [
+    "creating-editing-profiles"
+  ],
+  "query": "Create a profile from MyChannel.fcpxmld so you can edit my next video in my style.",
+  "files": [
+    "MyChannel.fcpxmld/Info.fcpxml"
+  ],
+  "expected_behavior": [
+    "Runs fcp-cli profile analyze MyChannel.fcpxmld --json to inspect every project, pacing target, font style, sound level, and asset folder",
+    "If multiple timelines exist in the event, checks which ones are finished edits versus drafts and previews representative frames with project preview --project when media is available",
+    "Asks only concise questions for what the XML cannot answer (profile name, always/never habits, confirming media/SFX folders, global vs folder default)",
+    "Saves the JSON profile under ~/.config/fcp-cli/profiles/ (never committing it), validates with fcp-cli profile show, and activates it with fcp-cli profile use"
+  ]
+}

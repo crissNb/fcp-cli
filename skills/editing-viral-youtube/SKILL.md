@@ -13,7 +13,7 @@ A **profile** holds the style: what to do, how much of it, and the looks, sounds
 fcp-cli profile list --json
 ```
 
-This lists the included profiles and the user's own, each with `when_to_use`. If the user names a channel or a style and a profile matches it, use that one. Its file is the `source`.
+This lists the included profiles and the user's own, each with `when_to_use`. If the user names a channel or a style and a profile matches it, use that one. Its file is the `source`. If they want to learn their own style from an existing Final Cut Pro event or finished project first, use the `creating-editing-profiles` skill.
 
 | Asked for | Profile | Built with |
 |---|---|---|

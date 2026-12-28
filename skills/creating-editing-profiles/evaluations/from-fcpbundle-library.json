@@ -1,0 +1,14 @@
+{
+  "skills": [
+    "creating-editing-profiles"
+  ],
+  "query": "Learn my editing style from ~/Movies/YouTube.fcpbundle and make a profile.",
+  "files": [
+    "~/Movies/YouTube.fcpbundle"
+  ],
+  "expected_behavior": [
+    "Never modifies anything inside the .fcpbundle library",
+    "Runs fcp-cli profile analyze ~/Movies/YouTube.fcpbundle --json to list the events and projects read-only",
+    "Explains clearly that Final Cut Pro requires a one-step File > Export XML on the chosen event or project, and waits for the exported .fcpxmld before finalizing measured targets"
+  ]
+}

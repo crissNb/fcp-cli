@@ -1,0 +1,16 @@
+{
+  "skills": [
+    "creating-editing-profiles"
+  ],
+  "query": "I tweaked the timeline you built in Final Cut Pro and exported final.fcpxmld. Update my profile from my changes.",
+  "files": [
+    "video.fcpxml",
+    "final.fcpxmld/Info.fcpxml",
+    "~/.config/fcp-cli/profiles/my-style.json"
+  ],
+  "expected_behavior": [
+    "Runs fcp-cli project diff video.fcpxml final.fcpxmld --json to inspect measured shifts, habits, and clip changes",
+    "Focuses on repeated habits (such as consistent music volume or cut-rate changes) rather than one-off clip tweaks",
+    "Updates targets, defaults, sfx, or brief in the profile JSON, asks only about unexplained changes, leaves both project files untouched, and re-validates with fcp-cli profile show"
+  ]
+}

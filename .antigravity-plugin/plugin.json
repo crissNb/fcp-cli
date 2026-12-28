@@ -10,8 +10,8 @@
   "homepage": "https://github.com/crissNb/fcp-cli",
   "repository": "https://github.com/crissNb/fcp-cli",
   "suggestedPrompts": [
-    "Make a chaotic devlog from voiceover.wav using the gameplay in broll/",
-    "Make a 20-second beat-synced montage from clips/ to song.mp3",
-    "Inspect edit.fcpxml and add kinetic captions from speech"
+    "Create an editing profile from MyEvent.fcpxmld and set it as my default",
+    "Edit this folder with voiceover.wav in my style",
+    "Make a 20-second beat-synced montage from clips/ to song.mp3"
   ]
 }
