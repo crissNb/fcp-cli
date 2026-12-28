@@ -8,7 +8,7 @@ import sys
 from typing import Sequence
 
 from fcp_cli import __version__
-from fcp_cli.commands import Parser, Tree, fail, fcp_cmd, media_cmd, ops_cmd, plan_cmd, profile_cmd, project_cmd, story_cmd
+from fcp_cli.commands import Parser, Tree, fail, fcp_cmd, media_cmd, ops_cmd, plan_cmd, profile_cmd, project_cmd, setup_cmd, story_cmd
 from fcp_cli.core.errors import FcpCliError, suggest
 
 _SWITCHES = ("--json", "--dry-run", "--no-validate")
@@ -25,7 +25,7 @@ def build_parser() -> Parser:
     parser.add_argument("--no-validate", action="store_true", help="skip the check against Apple's file definition when saving")
     parser.add_argument("--profile", default=None, metavar="NAME", help="use this profile for one command; none for no profile")
     tree = Tree(parser)
-    for module in (project_cmd, profile_cmd, plan_cmd, story_cmd, ops_cmd, media_cmd, fcp_cmd):
+    for module in (setup_cmd, project_cmd, profile_cmd, plan_cmd, story_cmd, ops_cmd, media_cmd, fcp_cmd):
         module.register(tree)
     return parser
 

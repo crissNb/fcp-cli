@@ -25,6 +25,8 @@ class Parser(argparse.ArgumentParser):
 
 
 GROUP_HELP = {
+    "setup": "Check dependencies, download a speech model, and install agent skills",
+    "update": "Pull the latest fcp-cli and refresh installed agent skills",
     "project": "Create, inspect, check, compare, undo, and redo project files",
     "timeline": "Same as project info and project validate",
     "profile": "Choose an editing style that fills in defaults, looks, and sounds",
