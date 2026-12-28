@@ -27,7 +27,7 @@ jobs:
       - name: Stage site files
         run: |
           mkdir -p _site/assets
-          cp -R docs/. _site/
+          cp docs/index.html docs/styles.css docs/app.js _site/
           cp assets/demo.mp4 assets/preview.png _site/assets/
           touch _site/.nojekyll
 

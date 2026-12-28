@@ -1,10 +1,10 @@
 # fcp-cli
 
-Lets AI agents, and people, edit **Final Cut Pro** projects from the command line: from one cut to a complete YouTube video or TikTok edit.
+Lets coding agents, and people, edit **Final Cut Pro** projects from the command line: from a single cut to a full YouTube video or TikTok edit.
 
 ![fcp-cli — Final Cut Pro from the command line](assets/hero.png)
 
-You bring the footage and a recorded voice or a song. The agent writes a storyboard, `fcp-cli` builds the timeline, and you finish it in Final Cut Pro.
+Teach it your editing style from an existing Final Cut Pro event once, then bring your next voiceover or song and footage. The agent builds the timeline, `fcp-cli` checks pacing and audio levels, and you finish it in Final Cut Pro.
 
 ## Demo
 
@@ -19,51 +19,67 @@ You bring the footage and a recorded voice or a song. The agent writes a storybo
 
 </details>
 
-## Install
+## Get started
 
-Needs macOS, Python 3.10 or later, and Final Cut Pro (tested with 13.0.1).
+Requires macOS, Python 3.10+, [uv](https://docs.astral.sh/uv/), and Final Cut Pro (tested with 13.0.1).
+
+### 1. Install and set up
 
 ```bash
-brew install ffmpeg whisper-cpp
-uv tool install -e .
+uv tool install git+https://github.com/crissNb/fcp-cli
+fcp-cli setup
 ```
 
-Transcribing speech also needs one of the `whisper-cpp` models.
+`fcp-cli setup` walks through checking `ffmpeg`, `whisper-cpp`, and a local speech model, then installs the bundled skills into whichever agents you use (Claude Code, Codex, OpenCode, Antigravity, or Cursor).
 
-To teach your coding agent how to use it:
+Update both the CLI and installed skills anytime:
 
-**Claude Code** (marketplace plugin — run `/plugin install fcp-cli --marketplace crissNb/fcp-cli` inside Claude Code, or from a terminal):
+```bash
+fcp-cli update
+```
+
+<details>
+<summary>Alternative: install agent plugins via marketplace or from a local clone</summary>
+
+**Claude Code:**
 
 ```bash
 claude plugin marketplace add crissNb/fcp-cli
 claude plugin install fcp-cli@fcp-cli
 ```
 
-Pass `--scope project` inside a specific footage folder to limit the plugin to that folder.
-
-**Codex & OpenCode** (open Agent Skills standard):
+**Codex & OpenCode** (Agent Skills standard):
 
 ```bash
 npx skills add crissNb/fcp-cli
 ```
 
-**Antigravity** (from a clone of this repo):
+**Antigravity** (from a clone):
 
 ```bash
 agy plugin install .
 ```
 
-## Use it with an agent
+**CLI from a local clone:**
 
-Open your agent in the folder with your footage and ask:
+```bash
+brew install ffmpeg whisper-cpp
+uv tool install -e .
+```
 
-> Make a chaotic devlog from voiceover.wav. The gameplay is in broll/.
+</details>
 
-> Make a 20-second TikTok edit from the clips in clips/ to song.mp3.
+### 2. Create your profile
 
-## Profiles
+A profile is one JSON file holding your pacing, fonts, sound levels, asset folders, and editing rules.
 
-A profile is an editing style: pacing, text, sounds, and rules for the agent.
+Export an existing Final Cut Pro event or finished project (**File > Export XML**), open your agent, and ask:
+
+> Create a profile from MyEvent.fcpxmld.
+
+The `creating-editing-profiles` skill runs `fcp-cli profile analyze`, previews frames, asks only what the XML cannot show (like what you never do), and saves your profile as the default.
+
+Or start with one of the built-in profiles:
 
 | Profile | For |
 |---|---|
@@ -71,7 +87,19 @@ A profile is an editing style: pacing, text, sounds, and rules for the agent.
 | `short-form` | Vertical talking videos with word-by-word captions |
 | `montage-edit` | Edits led by a song, cut on the beat |
 
-**Make your own:** tell your agent "Read how-to-add-new-profile.md and make a profile for my videos." It is all in [how-to-add-new-profile.md](how-to-add-new-profile.md).
+Full schema and manual reference: [how-to-add-new-profile.md](how-to-add-new-profile.md).
+
+### 3. Edit your next video
+
+Open your agent in the folder with your footage and ask:
+
+> Edit this folder with voiceover.wav in my style.
+
+> Make a chaotic devlog from voiceover.wav. The gameplay is in broll/.
+
+> Make a 20-second TikTok edit from clips/ to song.mp3.
+
+After tweaking the result in Final Cut Pro, export XML again and ask your agent to update your profile. It compares the two versions with `fcp-cli project diff` and saves your repeated habits for next time.
 
 ## Use it by hand
 
@@ -100,17 +128,20 @@ A storyboard lists what is said and what is seen meanwhile:
 }
 ```
 
-| To see | Run |
+| Task | Command |
 |---|---|
-| All 86 operations, or one of them | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
+| Check setup or re-sync skills | `fcp-cli setup --check`, `fcp-cli setup --skills-only` |
+| Update CLI and installed skills | `fcp-cli update` |
+| Analyze an exported FCP event | `fcp-cli profile analyze MyEvent.fcpxmld` |
+| List all 86 operations, or one | `fcp-cli schema`, `fcp-cli schema gag.freeze` |
 | Every storyboard key | `fcp-cli story schema` |
-| See what changed after editing in Final Cut Pro | `fcp-cli project diff video.fcpxml exported.fcpxmld` |
+| See what changed in Final Cut Pro | `fcp-cli project diff video.fcpxml exported.fcpxmld` |
 | Undo the last change | `fcp-cli project undo video.fcpxml` |
 
 ## Limits
 
 - Previews leave out transitions and most effects.
-- Magnetic Mask, tracking, and color wheels have to be done in Final Cut Pro.
+- Magnetic Mask, tracking, and color wheels stay in Final Cut Pro.
 
 ## Development
 
@@ -118,6 +149,6 @@ A storyboard lists what is said and what is seen meanwhile:
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-The tests also run every command and example in this file, the profile guide, and the [skills](skills/).
+The tests run every command and example in this file, the profile guide, and the [skills](skills/).
 
 MIT License

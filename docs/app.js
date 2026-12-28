@@ -417,7 +417,6 @@
   }
 
   document.querySelectorAll(".copy-btn").forEach(function (b) { bindCopyButton(b, "Copy"); });
-  document.querySelectorAll(".prereq-copy").forEach(function (b) { bindCopyButton(b, "Copy CLI setup"); });
   document.querySelectorAll(".prompt-copy").forEach(function (b) { bindCopyButton(b, "Copy prompt"); });
 
   // Hero install tabs

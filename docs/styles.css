@@ -247,18 +247,15 @@ code, pre {
   color: #FFFFFF;
 }
 
-.prereq-row {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.setup-note {
+  margin: 8px 0 0;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--ink-muted);
 }
 
-.prereq-text code,
+.setup-note code,
+.start-step code,
 .site-footer code {
   font-size: 0.92em;
   color: var(--ink);
@@ -267,7 +264,6 @@ code, pre {
   border-radius: 3px;
 }
 
-.prereq-copy,
 .prompt-copy {
   border: 0;
   padding: 0;
@@ -281,12 +277,10 @@ code, pre {
   cursor: pointer;
 }
 
-.prereq-copy:hover,
 .prompt-copy:hover {
   color: var(--accent);
 }
 
-.prereq-copy.is-copied,
 .prompt-copy.is-copied {
   color: #15803D;
 }
@@ -627,11 +621,12 @@ code, pre {
   background: var(--playhead);
 }
 
-/* Editorial Prompts Strip */
-.prompts-section {
-  padding-top: 76px;
+/* 3-Step Start Strip */
+.start-section {
+  padding-top: 68px;
 }
 
+.section-head,
 .prompts-head {
   display: flex;
   flex-wrap: wrap;
@@ -642,6 +637,7 @@ code, pre {
   border-bottom: 1px solid var(--border);
 }
 
+.section-head h2,
 .prompts-head h2 {
   margin: 0;
   font-size: 18px;
@@ -649,6 +645,7 @@ code, pre {
   letter-spacing: -0.02em;
 }
 
+.section-head a,
 .prompts-head a {
   font-size: 13px;
   font-weight: 500;
@@ -657,8 +654,57 @@ code, pre {
   text-underline-offset: 3px;
 }
 
+.section-head a:hover,
 .prompts-head a:hover {
   color: var(--ink);
+}
+
+.start-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.start-step {
+  padding: 22px 24px 22px 0;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.start-step + .start-step {
+  padding-left: 24px;
+}
+
+.start-step:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.start-step h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.start-step p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+/* Editorial Prompts Strip */
+.prompts-section {
+  padding-top: 64px;
 }
 
 .prompts-grid {
@@ -752,10 +798,13 @@ code, pre {
     gap: 20px;
   }
 
+  .start-grid,
   .prompts-grid {
     grid-template-columns: 1fr;
   }
 
+  .start-step,
+  .start-step + .start-step,
   .prompt-col,
   .prompt-col + .prompt-col {
     padding: 18px 0;
@@ -763,6 +812,7 @@ code, pre {
     border-bottom: 1px solid var(--border);
   }
 
+  .start-step:last-child,
   .prompt-col:last-child {
     border-bottom: 0;
   }

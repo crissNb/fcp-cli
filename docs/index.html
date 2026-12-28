@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>fcp-cli: Final Cut Pro from the CLI</title>
-  <meta name="description" content="Give your coding agent footage and a voiceover or song. fcp-cli builds a valid Final Cut Pro FCPXML timeline from the command line.">
+  <meta name="description" content="Install fcp-cli, teach your agent your style from an existing Final Cut Pro event, and build valid FCPXML timelines from the command line.">
   <meta property="og:title" content="fcp-cli: Final Cut Pro from the CLI">
-  <meta property="og:description" content="Give your agent footage and a voiceover or song. Finish the timeline in Final Cut Pro.">
+  <meta property="og:description" content="Learn your editing style from an existing Final Cut Pro event, then let your agent cut your next video.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://crissnb.github.io/fcp-cli/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230D0F12'/%3E%3Crect x='4' y='11' width='14' height='5' rx='1' fill='%234A87CE'/%3E%3Crect x='9' y='18' width='19' height='5' rx='1' fill='%233DA179'/%3E%3Cpolygon points='13,4 19,4 16,9' fill='%23E5484D'/%3E%3Crect x='15.25' y='8' width='1.5' height='20' fill='%23E5484D'/%3E%3C/svg%3E">
@@ -29,8 +29,8 @@
         <span>fcp-cli</span>
       </a>
       <nav class="header-nav" aria-label="Primary">
+        <a href="#start">Start</a>
         <a href="#prompts">Prompts</a>
-        <a href="https://github.com/crissNb/fcp-cli/blob/main/how-to-add-new-profile.md" target="_blank" rel="noopener">Profiles</a>
         <a href="https://github.com/crissNb/fcp-cli" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
@@ -43,7 +43,7 @@
       <div class="hero-top">
         <div class="hero-pitch">
           <p class="lead">
-            Give your agent footage and a voiceover or song. Finish the timeline in Final Cut Pro.
+            Teach your agent your style from an existing Final Cut Pro event, then cut your next video from footage and a voiceover or song.
           </p>
           <p class="sys-meta">macOS · Python 3.10+ · Final Cut Pro</p>
         </div>
@@ -51,34 +51,36 @@
         <div class="hero-install" aria-label="Quick install">
           <div class="install-bar">
             <div class="agent-tabs" role="tablist" aria-label="Install method">
-              <button type="button" class="agent-tab is-active" role="tab" aria-selected="true" data-agent="claude">Claude Code</button>
-              <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="codex">Codex</button>
-              <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="antigravity">Antigravity</button>
+              <button type="button" class="agent-tab is-active" role="tab" aria-selected="true" data-agent="install">Install</button>
+              <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="marketplace">Marketplace</button>
               <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="cli">CLI</button>
             </div>
           </div>
 
-          <div class="agent-panel" data-agent-panel="claude">
+          <div class="agent-panel" data-agent-panel="install">
             <div class="code-well">
-              <pre><code>claude plugin marketplace add crissNb/fcp-cli
-claude plugin install fcp-cli@fcp-cli</code></pre>
+              <pre><code>uv tool install git+https://github.com/crissNb/fcp-cli
+fcp-cli setup</code></pre>
+              <button type="button" class="copy-btn" data-copy="uv tool install git+https://github.com/crissNb/fcp-cli&#10;fcp-cli setup">Copy</button>
+            </div>
+            <p class="setup-note">
+              Checks <code>ffmpeg</code>, <code>whisper-cpp</code>, and a speech model, then installs skills for Claude Code, Codex, OpenCode, Antigravity, and Cursor. Update with <code>fcp-cli update</code>.
+            </p>
+          </div>
+
+          <div class="agent-panel" data-agent-panel="marketplace" hidden>
+            <div class="code-well">
+              <pre><code># Claude Code
+claude plugin marketplace add crissNb/fcp-cli
+claude plugin install fcp-cli@fcp-cli
+
+# Codex &amp; OpenCode
+npx skills add crissNb/fcp-cli</code></pre>
               <button type="button" class="copy-btn" data-copy="claude plugin marketplace add crissNb/fcp-cli&#10;claude plugin install fcp-cli@fcp-cli">Copy</button>
             </div>
-          </div>
-
-          <div class="agent-panel" data-agent-panel="codex" hidden>
-            <div class="code-well">
-              <pre><code>npx skills add crissNb/fcp-cli</code></pre>
-              <button type="button" class="copy-btn" data-copy="npx skills add crissNb/fcp-cli">Copy</button>
-            </div>
-          </div>
-
-          <div class="agent-panel" data-agent-panel="antigravity" hidden>
-            <div class="code-well">
-              <pre><code>git clone https://github.com/crissNb/fcp-cli.git
-cd fcp-cli &amp;&amp; agy plugin install .</code></pre>
-              <button type="button" class="copy-btn" data-copy="git clone https://github.com/crissNb/fcp-cli.git&#10;cd fcp-cli &amp;&amp; agy plugin install .">Copy</button>
-            </div>
+            <p class="setup-note">
+              Still needs the CLI: <code>uv tool install git+https://github.com/crissNb/fcp-cli</code>.
+            </p>
           </div>
 
           <div class="agent-panel" data-agent-panel="cli" hidden>
@@ -90,11 +92,9 @@ fcp-cli project preview video.fcpxml
 fcp-cli fcp import video.fcpxml</code></pre>
               <button type="button" class="copy-btn" data-copy="fcp-cli media transcribe voiceover.wav&#10;fcp-cli project create video.fcpxml --profile short-form&#10;fcp-cli story build video.fcpxml storyboard.json&#10;fcp-cli project preview video.fcpxml&#10;fcp-cli fcp import video.fcpxml">Copy</button>
             </div>
-          </div>
-
-          <div class="prereq-row">
-            <span class="prereq-text">Needs CLI: <code>brew install ffmpeg whisper-cpp</code> &amp; <code>uv tool install -e .</code></span>
-            <button type="button" class="prereq-copy" data-copy="brew install ffmpeg whisper-cpp&#10;git clone https://github.com/crissNb/fcp-cli.git&#10;cd fcp-cli &amp;&amp; uv tool install -e .">Copy CLI setup</button>
+            <p class="setup-note">
+              Inspect an existing event with <code>fcp-cli profile analyze MyEvent.fcpxmld</code>.
+            </p>
           </div>
         </div>
       </div>
@@ -144,20 +144,47 @@ fcp-cli fcp import video.fcpxml</code></pre>
       </div>
     </section>
 
+    <section class="start-section wrap" id="start">
+      <div class="section-head">
+        <h2>Start in three steps</h2>
+        <a href="https://github.com/crissNb/fcp-cli/blob/main/how-to-add-new-profile.md" target="_blank" rel="noopener">Profile schema</a>
+      </div>
+
+      <div class="start-grid">
+        <div class="start-step">
+          <span class="step-num">01</span>
+          <h3>Install and run setup</h3>
+          <p>Install the CLI above and run <code>fcp-cli setup</code>. It checks <code>ffmpeg</code> and <code>whisper-cpp</code>, fetches a speech model if needed, and installs the skills into your agents.</p>
+        </div>
+
+        <div class="start-step">
+          <span class="step-num">02</span>
+          <h3>Create your profile</h3>
+          <p>In Final Cut Pro, select an existing event or project and choose <strong>File &gt; Export XML</strong>. Tell your agent <code>"Create a profile from MyEvent.fcpxmld"</code> — it measures pacing, fonts, sound levels, and folders, asks only what is missing, and sets your default.</p>
+        </div>
+
+        <div class="start-step">
+          <span class="step-num">03</span>
+          <h3>Edit your next video</h3>
+          <p>Open your agent in your footage folder and ask it to cut your next video. When you adjust the timeline in Final Cut Pro, export XML again so <code>project diff</code> keeps refining your profile.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="prompts-section wrap" id="prompts">
       <div class="prompts-head">
         <h2>Ask your agent</h2>
-        <a href="https://github.com/crissNb/fcp-cli/blob/main/how-to-add-new-profile.md" target="_blank" rel="noopener">Make your own profile</a>
+        <a href="https://github.com/crissNb/fcp-cli/blob/main/README.md" target="_blank" rel="noopener">Read the README</a>
       </div>
 
       <div class="prompts-grid">
         <div class="prompt-col">
           <div class="prompt-meta-row">
-            <strong>Tokyo vlog</strong>
-            <span>1080p · 59.94 fps</span>
+            <strong>Your own style</strong>
+            <span>from FCP event</span>
           </div>
-          <p class="prompt-quote">"Edit tokyo/ with voiceover.wav. Fast cuts, zoom punches, and a deadpan pause."</p>
-          <button type="button" class="prompt-copy" data-copy="Edit tokyo/ with voiceover.wav. Fast cuts, zoom punches, and a deadpan pause.">Copy prompt</button>
+          <p class="prompt-quote">"Create a profile from MyEvent.fcpxmld, then edit clips/ with voiceover.wav."</p>
+          <button type="button" class="prompt-copy" data-copy="Create a profile from MyEvent.fcpxmld, then edit clips/ with voiceover.wav.">Copy prompt</button>
         </div>
 
         <div class="prompt-col">
