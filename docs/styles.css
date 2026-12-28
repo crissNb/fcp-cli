@@ -208,6 +208,10 @@ code, pre {
   max-width: 100%;
 }
 
+.code-well + .code-well {
+  margin-top: 8px;
+}
+
 .code-well pre {
   margin: 0;
   margin-right: 68px;

@@ -317,6 +317,7 @@ def analyze_inputs(
     for xml_path in xml_paths:
         raw_doc = FCPDocument.load(xml_path)
         all_projs = raw_doc.list_projects()
+        proj_elements = raw_doc.iter_project_elements()
         sfx_ids: set[str] = set()
         sfx_asset_ids_by_xml[xml_path] = sfx_ids
 
@@ -325,7 +326,7 @@ def analyze_inputs(
             _extract_event_asset_dirs(raw_doc.root, sfx_ids, sfx_dirs, media_dirs)
             continue
 
-        for meta in all_projs:
+        for meta, (_ev_name, proj_el) in zip(all_projs, proj_elements):
             pname = meta["name"]
             if projects:
                 if not _matches_project_filter(pname, projects):
@@ -347,7 +348,8 @@ def analyze_inputs(
                 })
                 continue
 
-            doc = FCPDocument.load(xml_path, project=pname)
+            doc = FCPDocument(raw_doc.root, path=raw_doc.path, is_bundle=raw_doc.is_bundle, selected_project=proj_el)
+            doc._name_every_clip()
             with profiles.use(base_prof):
                 checked = audit(doc)
             measured = dict(checked["measured"])

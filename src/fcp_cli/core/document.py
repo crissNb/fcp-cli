@@ -231,16 +231,27 @@ class FCPDocument:
         """List every ``<project>`` in an FCPXML file or ``.fcpxmld`` event export."""
         return cls.load(path).list_projects()
 
+    def iter_project_elements(self) -> list[tuple[str, ET.Element]]:
+        """Return ``(event_name, project_element)`` pairs in document order, deduplicated."""
+        out: list[tuple[str, ET.Element]] = []
+        seen: set[int] = set()
+        for ev in self.root.findall(".//event"):
+            ev_name = ev.attrib.get("name", "")
+            for proj in ev.findall("project"):
+                if id(proj) not in seen:
+                    seen.add(id(proj))
+                    out.append((ev_name, proj))
+        for proj in self.root.findall(".//project"):
+            if id(proj) not in seen:
+                seen.add(id(proj))
+                out.append(("", proj))
+        return out
+
     def list_projects(self) -> list[dict[str, Any]]:
         """Return metadata for every ``<project>`` in this FCPXML document."""
         formats = {f.attrib.get("id"): f for f in self.resources.findall("format")}
         out: list[dict[str, Any]] = []
-        seen: set[int] = set()
-
-        def describe(proj: ET.Element, event_name: str) -> None:
-            if id(proj) in seen:
-                return
-            seen.add(id(proj))
+        for event_name, proj in self.iter_project_elements():
             seq = proj.find("sequence")
             fmt = formats.get(seq.attrib.get("format", "")) if seq is not None else None
             w = int(fmt.attrib.get("width", "1920")) if fmt is not None else 0
@@ -261,13 +272,6 @@ class FCPDocument:
                 "spine_count": sum(1 for c in non_gap if c.lane == 0),
                 "clip_count": len(non_gap),
             })
-
-        for ev in self.root.findall(".//event"):
-            ev_name = ev.attrib.get("name", "")
-            for proj in ev.findall("project"):
-                describe(proj, ev_name)
-        for proj in self.root.findall(".//project"):
-            describe(proj, "")
         return out
 
     def _name_every_clip(self) -> None:
@@ -368,7 +372,17 @@ class FCPDocument:
 
     @property
     def sequence(self) -> ET.Element:
-        proj = self._selected_project if self._selected_project is not None else self.root.find(".//project")
+        if self._selected_project is not None:
+            seq = self._selected_project.find("sequence")
+            if seq is None:
+                name = self._selected_project.attrib.get("name", "(unnamed)")
+                raise FcpCliError(
+                    f"Project {name!r} has no timeline sequence",
+                    code="no_project",
+                    hint="Choose a different project or re-export the timeline from Final Cut Pro.",
+                )
+            return seq
+        proj = self.root.find(".//project")
         if proj is not None:
             seq = proj.find("sequence")
             if seq is not None:

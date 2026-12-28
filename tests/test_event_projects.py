@@ -154,6 +154,32 @@ class EventProjectsTests(unittest.TestCase):
         self.assertEqual([t["at"] for t in json.loads(out)["tiles"]], [3.0, 9.0])
         self.assertTrue(Path(sheet).is_file())
 
+    def test_selected_project_without_sequence_raises_no_project_instead_of_falling_through(self) -> None:
+        xml = self.dir / "missing_seq.fcpxml"
+        xml.write_text(
+            """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.14">
+  <resources>
+    <format id="r1" name="FFVideoFormat1080p30" frameDuration="100/3000s" width="1920" height="1080"/>
+  </resources>
+  <library>
+    <event name="Ev">
+      <project name="Good">
+        <sequence format="r1" duration="5s"><spine/></sequence>
+      </project>
+      <project name="Broken"/>
+    </event>
+  </library>
+</fcpxml>
+""",
+            encoding="utf-8",
+        )
+        doc = FCPDocument.load(xml, project="Broken")
+        with self.assertRaises(FcpCliError) as ctx:
+            _ = doc.sequence
+        self.assertEqual(ctx.exception.code, "no_project")
+
 
 if __name__ == "__main__":
     unittest.main()

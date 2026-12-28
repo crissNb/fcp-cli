@@ -78,6 +78,15 @@ def _progress_printer(written: int, total: int | None) -> None:
     sys.stderr.flush()
 
 
+def _format_skipped(skipped: list[dict[str, Any]]) -> list[str]:
+    if not skipped:
+        return []
+    lines = [f"Skipped {len(skipped)} existing unmanaged directory/directories:"]
+    for item in skipped:
+        lines.append(f"  - {item['path']}")
+    return lines
+
+
 def _setup(args: argparse.Namespace) -> int:
     project_dir = Path.cwd() if args.project else None
     if args.check:
@@ -98,7 +107,9 @@ def _setup(args: argparse.Namespace) -> int:
         elif not res["agents"]:
             text = "Removed fcp-cli skills from configured agents."
         else:
-            text = f"Installed {len(res['skills'])} skills for: {', '.join(res['agents'])}"
+            lines = [f"Installed {len(res['skills'])} skills for: {', '.join(res['agents'])}"]
+            lines.extend(_format_skipped(res.get("skipped") or []))
+            text = "\n".join(lines)
         emit(res, as_json=args.json, text=text)
         return EXIT_OK
 
@@ -176,10 +187,8 @@ def _setup(args: argparse.Namespace) -> int:
         )
     else:
         summary_lines.append("Setup complete (no agent skills installed).")
-    if skills_res.get("skipped"):
-        summary_lines.append(
-            f"Skipped {len(skills_res['skipped'])} existing unmanaged directory/directories."
-        )
+    if isinstance(skills_res.get("skipped"), list) and skills_res["skipped"]:
+        summary_lines.extend(_format_skipped(skills_res["skipped"]))
     emit(result, as_json=args.json, text="\n".join(summary_lines))
     return EXIT_OK
 

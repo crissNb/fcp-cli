@@ -254,8 +254,8 @@ def install_skills(
     installed_paths: list[str] = []
 
     if not selected_agents:
-        # --agents none: deprovision all fcp-cli managed harness links/bundles and canonical fcp-cli skills.
-        managed_names = sorted(set(prev_skills) | set(shipped_names))
+        # --agents none: deprovision only skills/harnesses previously managed by fcp-cli setup.
+        managed_names = sorted(set(prev_skills))
         if not dry_run:
             for agent in prev_agents:
                 if scope == "global" and agent == "antigravity":
@@ -409,9 +409,13 @@ def download_whisper_model(
                     written += len(chunk)
                     if progress is not None:
                         progress(written, total)
+        if total is not None and written != total:
+            raise OSError(f"incomplete download ({written}/{total} bytes)")
         os.replace(part, dest)
-    except Exception as exc:
+    except BaseException as exc:
         part.unlink(missing_ok=True)
+        if not isinstance(exc, Exception):
+            raise
         raise ToolError(
             f"Could not download {spec['filename']}: {exc}",
             code="download_failed",
@@ -557,7 +561,7 @@ def detect_install_mode() -> dict[str, Any]:
         }
 
     in_uv_tools = "uv/tools" in sys.prefix.replace("\\", "/")
-    if shutil.which("uv") and (in_uv_tools or vcs_info):
+    if in_uv_tools or vcs_info:
         return {
             "mode": "uv_tool",
             "url": url or REPO_URL,

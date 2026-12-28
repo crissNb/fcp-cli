@@ -222,6 +222,21 @@ class SkillRules(unittest.TestCase):
     def test_the_readme_leads_to_the_profile_guide(self) -> None:
         self.assertIn(f"]({GUIDE.name})", (ROOT / "README.md").read_text(encoding="utf-8"))
 
+    def test_site_copy_buttons_match_their_code_blocks(self) -> None:
+        import html
+
+        page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        wells = re.findall(
+            r'<div class="code-well">\s*<pre><code>(.*?)</code></pre>\s*<button[^>]*data-copy="([^"]*)"',
+            page,
+            flags=re.S,
+        )
+        self.assertGreaterEqual(len(wells), 3)
+        for code_html, copy_attr in wells:
+            code_lines = [line for line in html.unescape(code_html).strip().splitlines() if not line.strip().startswith("#")]
+            copy_lines = html.unescape(copy_attr).strip().splitlines()
+            self.assertEqual(copy_lines, code_lines)
+
     def test_three_evaluations_per_skill(self) -> None:
         for skill in SKILLS:
             with self.subTest(skill=skill.name):

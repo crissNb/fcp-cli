@@ -363,6 +363,84 @@ class SetupAndUpdateTests(unittest.TestCase):
         self.assertEqual(data["remote_commit"], "deadbeef1234567890")
         self.assertEqual(data["local_commit"], "aaaa111122223333")
 
+    def test_update_missing_uv_raises_missing_uv_not_unsupported_install(self) -> None:
+        fake_direct = json.dumps({"url": "https://github.com/crissNb/fcp-cli.git", "vcs_info": {"vcs": "git", "commit_id": "abc"}})
+
+        class _FakeDist:
+            def read_text(self, name: str) -> str | None:
+                return fake_direct if name == "direct_url.json" else None
+
+        with patch("fcp_cli.ops.setup_ops.importlib.metadata.distribution", return_value=_FakeDist()), \
+             patch("fcp_cli.ops.setup_ops.shutil.which", return_value=None), \
+             patch("fcp_cli.ops.setup_ops.sys.prefix", "/Users/me/.local/share/uv/tools/fcp-cli"), \
+             patch("fcp_cli.ops.setup_ops.Path.exists", return_value=False):
+            with self.assertRaises(ToolError) as ctx:
+                update_cli(home=self.home, cwd=self.root)
+            self.assertEqual(ctx.exception.code, "missing_uv")
+
+    def test_whisper_model_download_rejects_truncated_body_and_cleans_up_on_keyboard_interrupt(self) -> None:
+        dest = self.home / ".cache" / "whisper.cpp"
+
+        class _TruncatedResponse:
+            headers = {"Content-Length": "100"}
+
+            def __init__(self) -> None:
+                self._chunks = iter([b"short"])
+
+            def read(self, _n: int = -1) -> bytes:
+                return next(self._chunks, b"")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+        with patch("fcp_cli.ops.setup_ops.urllib.request.urlopen", return_value=_TruncatedResponse()):
+            with self.assertRaises(ToolError) as ctx:
+                download_whisper_model("turbo", dest_dir=dest)
+            self.assertEqual(ctx.exception.code, "download_failed")
+        self.assertEqual(list(dest.glob("*.bin")), [])
+        self.assertEqual(list(dest.glob("*.part")), [])
+
+        class _InterruptResponse:
+            headers = {"Content-Length": "100"}
+
+            def read(self, _n: int = -1) -> bytes:
+                raise KeyboardInterrupt()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+        with patch("fcp_cli.ops.setup_ops.urllib.request.urlopen", return_value=_InterruptResponse()):
+            with self.assertRaises(KeyboardInterrupt):
+                download_whisper_model("turbo", dest_dir=dest)
+        self.assertEqual(list(dest.glob("*.bin")), [])
+        self.assertEqual(list(dest.glob("*.part")), [])
+
+    def test_agents_none_without_prior_setup_preserves_unmanaged_canonical_skills(self) -> None:
+        existing = self.home / ".agents" / "skills" / "editing-final-cut-pro"
+        existing.mkdir(parents=True)
+        (existing / "SKILL.md").write_text("installed via npx skills\n", encoding="utf-8")
+
+        install_skills(agents=[], home=self.home, skills_root=self.skills_src)
+        self.assertTrue((existing / "SKILL.md").is_file())
+        self.assertEqual((existing / "SKILL.md").read_text(encoding="utf-8"), "installed via npx skills\n")
+
+    def test_setup_text_output_names_skipped_unmanaged_directory(self) -> None:
+        unmanaged = self.home / ".cursor" / "skills" / "editing-viral-youtube"
+        unmanaged.mkdir(parents=True)
+        (unmanaged / "SKILL.md").write_text("mine\n", encoding="utf-8")
+
+        with patch("fcp_cli.ops.setup_ops.Path.home", return_value=self.home), \
+             patch("fcp_cli.ops.setup_ops.bundled_skills_dir", return_value=self.skills_src):
+            code, out, err = _run_cli("setup", "--skills-only", "--agents", "cursor")
+        self.assertEqual(code, 0, err)
+        self.assertIn(str(unmanaged), out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -258,6 +258,41 @@ class ProfileAnalyzeTests(unittest.TestCase):
         res = analyze_inputs([exports], measure_levels=False)
         self.assertEqual(res["analyzed_count"], 4)
 
+    def test_duplicate_and_empty_project_names_across_events_do_not_crash(self) -> None:
+        xml = self.dir / "dups.fcpxml"
+        xml.write_text(
+            """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.14">
+  <resources>
+    <format id="r1" name="FFVideoFormat1080p30" frameDuration="100/3000s" width="1920" height="1080"/>
+    <asset id="r2" name="v" start="0s" duration="30s" hasVideo="1" format="r1" hasAudio="1">
+      <media-rep kind="original-media" src="file:///nonexistent/v.mov"/>
+    </asset>
+  </resources>
+  <library>
+    <event name="Season 1">
+      <project name="Main Cut" uid="U1">
+        <sequence format="r1" duration="15s"><spine><asset-clip ref="r2" name="a" offset="0s" duration="15s"/></spine></sequence>
+      </project>
+    </event>
+    <event name="Season 2">
+      <project name="Main Cut" uid="U2">
+        <sequence format="r1" duration="20s"><spine><asset-clip ref="r2" name="b" offset="0s" duration="20s"/></spine></sequence>
+      </project>
+      <project name="" uid="U3">
+        <sequence format="r1" duration="12s"><spine><asset-clip ref="r2" name="c" offset="0s" duration="12s"/></spine></sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>
+""",
+            encoding="utf-8",
+        )
+        res = analyze_inputs([xml], measure_levels=False)
+        self.assertEqual(res["analyzed_count"], 3)
+        self.assertEqual([p["event"] for p in res["projects"]], ["Season 1", "Season 2", "Season 2"])
+
 
 if __name__ == "__main__":
     unittest.main()
