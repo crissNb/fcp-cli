@@ -135,7 +135,7 @@ def choose_profile(args: argparse.Namespace, stored: str | None = None) -> profi
 
 
 def open_project(args: argparse.Namespace) -> tuple[FCPDocument, profiles.Profile | None]:
-    doc = FCPDocument.load(args.xml)
+    doc = FCPDocument.load(args.xml, project=getattr(args, "project", None))
     return doc, choose_profile(args, doc.get_setting("profile"))
 
 

@@ -24,7 +24,7 @@ from fcp_cli.core.formats import (
     asset_audio_rate,
 )
 from fcp_cli.core.media import MediaInfo
-from fcp_cli.core.errors import NotFoundError, ProjectInvalidError
+from fcp_cli.core.errors import FcpCliError, NotFoundError, ProjectInvalidError, suggest
 from fcp_cli.core.selectors import ANCHORED_TAGS, CLIP_TAGS, NOTE_ID_TAGS, collect_clips, write_note
 from fcp_cli.core.selectors import _get_clip_id as read_clip_id
 from fcp_cli.core.timecode import RationalTime
@@ -104,10 +104,12 @@ class FCPDocument:
         root: ET.Element,
         path: Path | None = None,
         is_bundle: bool = False,
+        selected_project: ET.Element | None = None,
     ) -> None:
         self.root = root
         self.path = path
         self.is_bundle = is_bundle
+        self._selected_project = selected_project
         # Generated art (solids, arrows) is written next to the project on save,
         # so a dry run never leaves files behind.
         self.pending_files: dict[Path, bytes] = {}
@@ -172,8 +174,39 @@ class FCPDocument:
         doc_path = Path(path).expanduser().resolve() if path is not None else None
         return cls(root, path=doc_path)
 
+    @staticmethod
+    def _resolve_project(root: ET.Element, name: str) -> ET.Element:
+        projects = root.findall(".//project")
+        if not projects:
+            raise FcpCliError(
+                "FCPXML document contains no projects",
+                code="no_project",
+                hint="Export a project, or an event containing at least one project, from Final Cut Pro.",
+            )
+        names = [p.attrib.get("name", "(unnamed)") for p in projects]
+        exact = [p for p in projects if p.attrib.get("name") == name]
+        if len(exact) == 1:
+            return exact[0]
+        lower = name.lower()
+        ci_exact = [p for p in projects if p.attrib.get("name", "").lower() == lower]
+        if len(ci_exact) == 1:
+            return ci_exact[0]
+        sub = [p for p in projects if lower in p.attrib.get("name", "").lower()]
+        if len(sub) == 1:
+            return sub[0]
+        if len(sub) > 1:
+            matched = ", ".join(p.attrib.get("name", "(unnamed)") for p in sub)
+            raise NotFoundError(
+                f"Project name {name!r} matches multiple projects: {matched}",
+                code="project_not_found",
+                hint=f"Available projects: {', '.join(names)}",
+            )
+        near = suggest(name, names)
+        hint = (f"Did you mean {near[0]}? " if near else "") + f"Available projects: {', '.join(names)}"
+        raise NotFoundError(f"Project not found: {name!r}", code="project_not_found", hint=hint)
+
     @classmethod
-    def load(cls, path: str | Path) -> "FCPDocument":
+    def load(cls, path: str | Path, *, project: str | None = None) -> "FCPDocument":
         p = Path(path).expanduser().resolve()
         is_bundle = False
         xml_file = p
@@ -187,13 +220,60 @@ class FCPDocument:
                 hint=f"Create it first: fcp-cli project create {p}",
             )
         tree = ET.parse(xml_file)
-        doc = cls(tree.getroot(), path=p, is_bundle=is_bundle)
+        root = tree.getroot()
+        selected = cls._resolve_project(root, project) if project is not None else None
+        doc = cls(root, path=p, is_bundle=is_bundle, selected_project=selected)
         doc._name_every_clip()
         return doc
 
+    @classmethod
+    def projects_in(cls, path: str | Path) -> list[dict[str, Any]]:
+        """List every ``<project>`` in an FCPXML file or ``.fcpxmld`` event export."""
+        return cls.load(path).list_projects()
+
+    def list_projects(self) -> list[dict[str, Any]]:
+        """Return metadata for every ``<project>`` in this FCPXML document."""
+        formats = {f.attrib.get("id"): f for f in self.resources.findall("format")}
+        out: list[dict[str, Any]] = []
+        seen: set[int] = set()
+
+        def describe(proj: ET.Element, event_name: str) -> None:
+            if id(proj) in seen:
+                return
+            seen.add(id(proj))
+            seq = proj.find("sequence")
+            fmt = formats.get(seq.attrib.get("format", "")) if seq is not None else None
+            w = int(fmt.attrib.get("width", "1920")) if fmt is not None else 0
+            h = int(fmt.attrib.get("height", "1080")) if fmt is not None else 0
+            fd_raw = fmt.attrib.get("frameDuration") if fmt is not None else None
+            fd = RationalTime.parse(fd_raw) if fd_raw else RationalTime.parse("100/3000s")
+            fps = round(1.0 / fd.to_seconds(), 3) if fd.to_seconds() > 0 else 0.0
+            dur = RationalTime.parse(seq.attrib.get("duration", "0s")).to_seconds() if seq is not None else 0.0
+            clips = collect_clips(seq) if seq is not None else []
+            non_gap = [c for c in clips if c.element.tag != "gap"]
+            out.append({
+                "name": proj.attrib.get("name", ""),
+                "event": event_name,
+                "uid": proj.attrib.get("uid", ""),
+                "resolution": f"{w}x{h}" if w and h else "",
+                "fps": fps,
+                "duration": round(dur, 3),
+                "spine_count": sum(1 for c in non_gap if c.lane == 0),
+                "clip_count": len(non_gap),
+            })
+
+        for ev in self.root.findall(".//event"):
+            ev_name = ev.attrib.get("name", "")
+            for proj in ev.findall("project"):
+                describe(proj, ev_name)
+        for proj in self.root.findall(".//project"):
+            describe(proj, "")
+        return out
+
     def _name_every_clip(self) -> None:
         """Give an id to clips without one of their own: made in Final Cut Pro, or copied there."""
-        spine = self.root.find(".//project/sequence/spine")
+        proj = self._selected_project if self._selected_project is not None else self.root.find(".//project")
+        spine = proj.find("sequence/spine") if proj is not None else self.root.find(".//sequence/spine")
         seen: set[str] = set()
         for el in spine.iter() if spine is not None else ():
             if el.tag not in ANCHORED_TAGS:
@@ -205,7 +285,16 @@ class FCPDocument:
                 self.tag_clip_id(el)
 
     def clone(self) -> "FCPDocument":
-        twin = FCPDocument(copy.deepcopy(self.root), path=self.path, is_bundle=self.is_bundle)
+        root_copy = copy.deepcopy(self.root)
+        selected_copy: ET.Element | None = None
+        if self._selected_project is not None:
+            orig_projects = self.root.findall(".//project")
+            copy_projects = root_copy.findall(".//project")
+            for idx, proj in enumerate(orig_projects):
+                if proj is self._selected_project and idx < len(copy_projects):
+                    selected_copy = copy_projects[idx]
+                    break
+        twin = FCPDocument(root_copy, path=self.path, is_bundle=self.is_bundle, selected_project=selected_copy)
         twin.pending_files = dict(self.pending_files)
         twin._id_counters = dict(self._id_counters)
         return twin
@@ -213,6 +302,7 @@ class FCPDocument:
     def adopt(self, other: "FCPDocument") -> None:
         """Take over the state of a staged clone (commit step of an atomic batch)."""
         self.root = other.root
+        self._selected_project = other._selected_project
         self.pending_files = other.pending_files
         self._id_counters = other._id_counters
 
@@ -256,6 +346,10 @@ class FCPDocument:
 
     @property
     def event(self) -> ET.Element:
+        if self._selected_project is not None:
+            for ev in self.root.findall(".//event"):
+                if self._selected_project in list(ev):
+                    return ev
         ev = self.root.find(".//event")
         if ev is None:
             ev = ET.SubElement(self.library, "event", {"name": "fcp-cli"})
@@ -263,21 +357,29 @@ class FCPDocument:
 
     @property
     def project(self) -> ET.Element:
-        proj = self.root.find(".//project")
+        proj = self._selected_project if self._selected_project is not None else self.root.find(".//project")
         if proj is None:
-            raise ValueError("FCPXML document has no <project> element")
+            raise FcpCliError(
+                "FCPXML document contains no projects",
+                code="no_project",
+                hint="Export a project, or an event containing at least one project, from Final Cut Pro.",
+            )
         return proj
 
     @property
     def sequence(self) -> ET.Element:
-        proj = self.root.find(".//project")
+        proj = self._selected_project if self._selected_project is not None else self.root.find(".//project")
         if proj is not None:
             seq = proj.find("sequence")
             if seq is not None:
                 return seq
         seq = self.root.find(".//sequence")
         if seq is None:
-            raise ValueError("FCPXML document has no <sequence> element")
+            raise FcpCliError(
+                "FCPXML document contains no projects",
+                code="no_project",
+                hint="Export a project, or an event containing at least one project, from Final Cut Pro.",
+            )
         return seq
 
     @property

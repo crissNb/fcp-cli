@@ -31,6 +31,7 @@ def register(tree: Tree) -> None:
     for group, name in (("project", "info"), ("timeline", "inspect")):
         p = tree.add(group, name, help="Show the timeline in order, one short entry per clip")
         p.add_argument("xml", help="project file")
+        p.add_argument("--project", default=None, help="project name inside a multi-project event export")
         p.add_argument("--from", dest="begin", type=float, default=None, help="only clips after this second")
         p.add_argument("--to", dest="end", type=float, default=None, help="only clips before this second")
         p.add_argument("--lane", type=int, default=None, help="only this layer; 0 is the main storyline")

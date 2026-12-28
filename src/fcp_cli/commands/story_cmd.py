@@ -40,14 +40,17 @@ def register(tree: Tree) -> None:
 
     p = tree.add("project", "check", help="Find mistakes and compare the pacing with the profile")
     p.add_argument("xml", help="project file")
+    p.add_argument("--project", default=None, help="project name inside a multi-project event export")
     p.set_defaults(func=_check)
 
     p = tree.add("project", "levels", help="Measure how loud speech is against music and effects, and find where it is covered")
     p.add_argument("xml", help="project file")
+    p.add_argument("--project", default=None, help="project name inside a multi-project event export")
     p.set_defaults(func=_levels)
 
     p = tree.add("project", "preview", help="Draw frames of the timeline as one picture, without Final Cut Pro")
     p.add_argument("xml", help="project file")
+    p.add_argument("--project", default=None, help="project name inside a multi-project event export")
     p.add_argument("-o", "--output", default=None, help=".jpg or .png to write (default: <project>.preview.jpg next to the project)")
     p.add_argument("--at", default=None, help="timeline seconds to draw, such as 1,2.5,8")
     p.add_argument("--from", dest="begin", type=float, default=0.0, help="start of the range to spread frames over (default: 0)")
