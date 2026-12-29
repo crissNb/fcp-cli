@@ -2,11 +2,11 @@
 
 A profile is one JSON file that teaches `fcp-cli` a creator's style. With it, an agent edits like that creator without being told every time.
 
-**Fastest way:** once you have run `fcp-cli setup`, export an existing Final Cut Pro event or project (File > Export XML), open your agent, and say:
+**Fastest way:** once you have run `fcp-cli setup`, export an existing Final Cut Pro event or project (File > Export XML), open your agent, and run the `/create-profile` skill:
 
-> Create a profile from MyEvent.fcpxmld.
+> /create-profile MyEvent.fcpxmld
 
-The bundled `creating-editing-profiles` skill handles the rest automatically. The guide below is the full reference if you want to inspect the schema or build a profile by hand.
+The bundled `create-profile` skill handles the rest automatically. The guide below is the full reference if you want to inspect the schema or build a profile by hand.
 
 ```
 - [ ] 1. Ask about the style

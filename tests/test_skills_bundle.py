@@ -24,7 +24,7 @@ class SkillsBundleTests(unittest.TestCase):
     def test_discovers_repo_skills_and_manifest_in_source_checkout(self) -> None:
         root = bundled_skills_dir()
         names = [p.name for p in discover_skills(root)]
-        self.assertIn("creating-editing-profiles", names)
+        self.assertIn("create-profile", names)
         self.assertIn("editing-final-cut-pro", names)
         self.assertIn("editing-viral-youtube", names)
         manifest = bundled_antigravity_manifest()
@@ -72,7 +72,7 @@ class SkillsBundleTests(unittest.TestCase):
                 self.assertEqual(len(wheels), 1)
                 with zipfile.ZipFile(wheels[0]) as zf:
                     names = [n for n in zf.namelist() if n.startswith("fcp_cli/_bundled/")]
-                self.assertIn("fcp_cli/_bundled/skills/creating-editing-profiles/SKILL.md", names)
+                self.assertIn("fcp_cli/_bundled/skills/create-profile/SKILL.md", names)
                 self.assertIn("fcp_cli/_bundled/skills/editing-final-cut-pro/SKILL.md", names)
                 self.assertIn("fcp_cli/_bundled/skills/editing-viral-youtube/SKILL.md", names)
                 self.assertIn("fcp_cli/_bundled/antigravity-plugin.json", names)

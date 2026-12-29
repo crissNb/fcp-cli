@@ -1,5 +1,5 @@
 ---
-name: creating-editing-profiles
+name: create-profile
 description: Creates and adapts personal fcp-cli editing profiles from an existing Final Cut Pro event, exported project XML, .fcpbundle library, or post-edit Final Cut Pro changes. Use when asked to create a profile, learn a creator's editing style from past videos or an FCP event, adapt an existing profile after manual edits in Final Cut Pro, or set up a default style before cutting the next video.
 ---
 
