@@ -4,17 +4,17 @@
   var FPS = 30;
 
   var SEGMENTS = [
-    { start: 0.0, end: 2.2, label: "story build", tag: "DTD valid", role: "cli", cmd: "fcp-cli story build video.fcpxml storyboard.json" },
-    { start: 2.2, end: 4.0, label: "01 · zoom punch", tag: "1.45x", role: "video", cmd: "fcp-cli motion zoom-punch video.fcpxml @0 --peak 1.45" },
-    { start: 4.0, end: 5.7, label: "02 · beat cuts", tag: "1.2x", role: "video", cmd: "fcp-cli speed set video.fcpxml @1 1.2" },
-    { start: 5.7, end: 7.4, label: "03 · storyboard", tag: "xml", role: "video", cmd: 'fcp-cli title add video.fcpxml "STORYBOARD" --at 5.7s' },
-    { start: 7.4, end: 9.0, label: "fcp import", tag: "FCP", role: "import", cmd: "fcp-cli fcp import video.fcpxml" }
+    { start: 0.0, end: 2.2, label: "/create-profile", tag: "analyze", role: "cli", cmd: "fcp-cli profile analyze MyEvent.fcpxmld --json" },
+    { start: 2.2, end: 4.0, label: "zoom punch", tag: "1.22x", role: "video", cmd: "fcp-cli motion zoom-punch video.fcpxml @0 --peak 1.22" },
+    { start: 4.0, end: 5.7, label: "beat cuts", tag: "128 bpm", role: "video", cmd: "fcp-cli montage beat video.fcpxml song.mp3 clips/" },
+    { start: 5.7, end: 7.4, label: "storyboard", tag: "check ok", role: "video", cmd: "fcp-cli story build video.fcpxml storyboard.json" },
+    { start: 7.4, end: 9.0, label: "fcp import", tag: "DTD valid", role: "import", cmd: "fcp-cli fcp import video.fcpxml" }
   ];
 
   var TITLES = [
-    { start: 2.25, end: 3.9, label: "ZOOM PUNCH" },
+    { start: 2.25, end: 3.9, label: "CUT ON THE WORD" },
     { start: 4.05, end: 5.65, label: "BEAT CUTS" },
-    { start: 5.75, end: 7.35, label: "STORYBOARD" }
+    { start: 5.75, end: 7.35, label: "CAPTIONS" }
   ];
 
   var heroVideo = document.getElementById("hero-video");
@@ -418,6 +418,22 @@
 
   document.querySelectorAll(".copy-btn").forEach(function (b) { bindCopyButton(b, "Copy"); });
   document.querySelectorAll(".inline-copy").forEach(function (b) { bindCopyButton(b, "Copy"); });
+
+  var stageBtns = document.querySelectorAll(".stage-btn");
+  var stagePanels = document.querySelectorAll(".console-pane");
+  stageBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.dataset.stage;
+      stageBtns.forEach(function (b) {
+        var on = b.dataset.stage === target;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      stagePanels.forEach(function (panel) {
+        panel.hidden = panel.dataset.stagePanel !== target;
+      });
+    });
+  });
 
   window.addEventListener("resize", function () { syncUI(); });
 

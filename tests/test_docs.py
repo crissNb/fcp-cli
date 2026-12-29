@@ -238,14 +238,14 @@ class SkillRules(unittest.TestCase):
         copy_lines = [line.strip() for line in html.unescape(box.group(2)).strip().splitlines() if line.strip()]  # type: ignore[union-attr]
         self.assertEqual(copy_lines, code_lines)
 
-        # Inline workflow rows
-        rows = re.findall(
-            r'<div class="flow-cmd">\s*<code>(.*?)</code>\s*<button[^>]*data-copy="([^"]*)"',
+        # Console prompt & utility strip copy buttons
+        prompts = re.findall(
+            r'<div class="(?:console-prompt|utility-pill)">[^<]*(?:<span[^>]*>[^<]*</span>\s*)?<code>(.*?)</code>\s*<button[^>]*data-copy="([^"]*)"',
             page,
             flags=re.S,
         )
-        self.assertGreaterEqual(len(rows), 2)
-        for text_html, copy_attr in rows:
+        self.assertGreaterEqual(len(prompts), 3)
+        for text_html, copy_attr in prompts:
             self.assertEqual(html.unescape(copy_attr).strip(), html.unescape(text_html).strip())
 
     def test_three_evaluations_per_skill(self) -> None:
