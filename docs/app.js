@@ -417,24 +417,7 @@
   }
 
   document.querySelectorAll(".copy-btn").forEach(function (b) { bindCopyButton(b, "Copy"); });
-  document.querySelectorAll(".prompt-copy").forEach(function (b) { bindCopyButton(b, "Copy prompt"); });
-
-  // Hero install tabs
-  var agentTabs = document.querySelectorAll(".agent-tab");
-  var agentPanels = document.querySelectorAll(".agent-panel");
-  agentTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      var target = tab.dataset.agent;
-      agentTabs.forEach(function (t) {
-        var on = t.dataset.agent === target;
-        t.classList.toggle("is-active", on);
-        t.setAttribute("aria-selected", on ? "true" : "false");
-      });
-      agentPanels.forEach(function (panel) {
-        panel.hidden = panel.dataset.agentPanel !== target;
-      });
-    });
-  });
+  document.querySelectorAll(".inline-copy").forEach(function (b) { bindCopyButton(b, "Copy"); });
 
   window.addEventListener("resize", function () { syncUI(); });
 

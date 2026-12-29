@@ -226,16 +226,27 @@ class SkillRules(unittest.TestCase):
         import html
 
         page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        wells = re.findall(
-            r'<div class="code-well">\s*<pre><code>(.*?)</code></pre>\s*<button[^>]*data-copy="([^"]*)"',
+        # Hero install box
+        box = re.search(
+            r'<div class="install-box">\s*<pre><code>(.*?)</code></pre>\s*<button[^>]*data-copy="([^"]*)"',
             page,
             flags=re.S,
         )
-        self.assertGreaterEqual(len(wells), 3)
-        for code_html, copy_attr in wells:
-            code_lines = [line for line in html.unescape(code_html).strip().splitlines() if not line.strip().startswith("#")]
-            copy_lines = html.unescape(copy_attr).strip().splitlines()
-            self.assertEqual(copy_lines, code_lines)
+        self.assertIsNotNone(box)
+        raw_code = re.sub(r"<span[^>]*>\$</span>\s*", "", box.group(1))  # type: ignore[union-attr]
+        code_lines = [line.strip() for line in html.unescape(raw_code).strip().splitlines() if line.strip()]
+        copy_lines = [line.strip() for line in html.unescape(box.group(2)).strip().splitlines() if line.strip()]  # type: ignore[union-attr]
+        self.assertEqual(copy_lines, code_lines)
+
+        # Inline workflow rows
+        rows = re.findall(
+            r'<div class="flow-cmd">\s*<code>(.*?)</code>\s*<button[^>]*data-copy="([^"]*)"',
+            page,
+            flags=re.S,
+        )
+        self.assertGreaterEqual(len(rows), 2)
+        for text_html, copy_attr in rows:
+            self.assertEqual(html.unescape(copy_attr).strip(), html.unescape(text_html).strip())
 
     def test_three_evaluations_per_skill(self) -> None:
         for skill in SKILLS:

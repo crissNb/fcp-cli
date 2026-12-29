@@ -3,215 +3,131 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>fcp-cli: Final Cut Pro from the CLI</title>
-  <meta name="description" content="Install fcp-cli, teach your agent your style from an existing Final Cut Pro event, and build valid FCPXML timelines from the command line.">
-  <meta property="og:title" content="fcp-cli: Final Cut Pro from the CLI">
-  <meta property="og:description" content="Learn your editing style from an existing Final Cut Pro event, then let your agent cut your next video.">
+  <title>fcp-cli — Final Cut Pro from the CLI</title>
+  <meta name="description" content="Edit Final Cut Pro timelines with your coding agent. Learn your style from an existing event, then cut your next video.">
+  <meta property="og:title" content="fcp-cli — Final Cut Pro from the CLI">
+  <meta property="og:description" content="Edit Final Cut Pro timelines with your coding agent.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://crissnb.github.io/fcp-cli/">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230D0F12'/%3E%3Crect x='4' y='11' width='14' height='5' rx='1' fill='%234A87CE'/%3E%3Crect x='9' y='18' width='19' height='5' rx='1' fill='%233DA179'/%3E%3Cpolygon points='13,4 19,4 16,9' fill='%23E5484D'/%3E%3Crect x='15.25' y='8' width='1.5' height='20' fill='%23E5484D'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141517'/%3E%3Crect x='4' y='11' width='14' height='5' rx='1' fill='%234A87CE'/%3E%3Crect x='9' y='18' width='19' height='5' rx='1' fill='%233DA179'/%3E%3Cpolygon points='13,4 19,4 16,9' fill='%23E5484D'/%3E%3Crect x='15.25' y='8' width='1.5' height='20' fill='%23E5484D'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#top">
-        <svg class="brand-mark" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="6" fill="#0D0F12"/>
-          <rect x="4" y="11" width="14" height="5" rx="1" fill="#4A87CE"/>
-          <rect x="9" y="18" width="19" height="5" rx="1" fill="#3DA179"/>
-          <polygon points="13,4 19,4 16,9" fill="#E5484D"/>
-          <rect x="15.25" y="8" width="1.5" height="20" fill="#E5484D"/>
-        </svg>
-        <span>fcp-cli</span>
-      </a>
-      <nav class="header-nav" aria-label="Primary">
-        <a href="#start">Start</a>
-        <a href="#prompts">Prompts</a>
-        <a href="https://github.com/crissNb/fcp-cli" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
+  <header class="site-header wrap">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="6" fill="#141517"/>
+        <rect x="4" y="11" width="14" height="5" rx="1" fill="#4A87CE"/>
+        <rect x="9" y="18" width="19" height="5" rx="1" fill="#3DA179"/>
+        <polygon points="13,4 19,4 16,9" fill="#E5484D"/>
+        <rect x="15.25" y="8" width="1.5" height="20" fill="#E5484D"/>
+      </svg>
+      <span>fcp-cli</span>
+    </a>
+    <nav class="header-nav" aria-label="Primary">
+      <a href="https://github.com/crissNb/fcp-cli/blob/main/README.md" target="_blank" rel="noopener">README</a>
+      <a href="https://github.com/crissNb/fcp-cli" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </header>
 
-  <main id="top">
-    <section class="hero wrap">
+  <main id="top" class="wrap">
+    <section class="hero">
       <h1>Final Cut Pro from the CLI.</h1>
+      <p class="lead">Edit Final Cut Pro timelines with your coding agent.</p>
 
-      <div class="hero-top">
-        <div class="hero-pitch">
-          <p class="lead">
-            Teach your agent your style from an existing Final Cut Pro event, then cut your next video from footage and a voiceover or song.
-          </p>
-          <p class="sys-meta">macOS · Python 3.10+ · Final Cut Pro</p>
+      <div class="install-box">
+        <pre><code><span class="ps" aria-hidden="true">$</span> uv tool install git+https://github.com/crissNb/fcp-cli
+<span class="ps" aria-hidden="true">$</span> fcp-cli setup</code></pre>
+        <button type="button" class="copy-btn" data-copy="uv tool install git+https://github.com/crissNb/fcp-cli&#10;fcp-cli setup">Copy</button>
+      </div>
+      <p class="sys-meta">macOS · Final Cut Pro · Claude Code, Codex, OpenCode, Antigravity, Cursor</p>
+    </section>
+
+    <section class="studio" aria-label="Live fcp-cli demo and synced timeline">
+      <div class="studio-bar">
+        <button type="button" class="live-cmd" id="live-cmd" title="Click to copy active command">
+          <span class="cmd-dollar" aria-hidden="true">$</span>
+          <code id="live-cmd-text">fcp-cli story build video.fcpxml storyboard.json</code>
+        </button>
+        <div class="studio-controls">
+          <span class="studio-tc" id="studio-tc">00:00:00:00</span>
+          <button type="button" class="studio-btn" id="btn-play" aria-label="Pause video">Pause</button>
+          <button type="button" class="studio-btn" id="btn-sound" aria-label="Unmute video">Sound off</button>
+          <button type="button" class="studio-btn" id="btn-sheet" aria-pressed="false">Sheet</button>
         </div>
+      </div>
 
-        <div class="hero-install" aria-label="Quick install">
-          <div class="install-bar">
-            <div class="agent-tabs" role="tablist" aria-label="Install method">
-              <button type="button" class="agent-tab is-active" role="tab" aria-selected="true" data-agent="install">Install</button>
-              <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="marketplace">Marketplace</button>
-              <button type="button" class="agent-tab" role="tab" aria-selected="false" data-agent="cli">CLI</button>
-            </div>
-          </div>
-
-          <div class="agent-panel" data-agent-panel="install">
-            <div class="code-well">
-              <pre><code>uv tool install git+https://github.com/crissNb/fcp-cli
-fcp-cli setup</code></pre>
-              <button type="button" class="copy-btn" data-copy="uv tool install git+https://github.com/crissNb/fcp-cli&#10;fcp-cli setup">Copy</button>
-            </div>
-            <p class="setup-note">
-              Checks <code>ffmpeg</code>, <code>whisper-cpp</code>, and a speech model, then installs skills for Claude Code, Codex, OpenCode, Antigravity, and Cursor. Update with <code>fcp-cli update</code>.
-            </p>
-          </div>
-
-          <div class="agent-panel" data-agent-panel="marketplace" hidden>
-            <div class="code-well">
-              <pre><code># Claude Code
-claude plugin marketplace add crissNb/fcp-cli
-claude plugin install fcp-cli@fcp-cli</code></pre>
-              <button type="button" class="copy-btn" data-copy="claude plugin marketplace add crissNb/fcp-cli&#10;claude plugin install fcp-cli@fcp-cli">Copy</button>
-            </div>
-            <div class="code-well">
-              <pre><code># Codex &amp; OpenCode
-npx skills add crissNb/fcp-cli</code></pre>
-              <button type="button" class="copy-btn" data-copy="npx skills add crissNb/fcp-cli">Copy</button>
-            </div>
-            <p class="setup-note">
-              Still needs the CLI: <code>uv tool install git+https://github.com/crissNb/fcp-cli</code>.
-            </p>
-          </div>
-
-          <div class="agent-panel" data-agent-panel="cli" hidden>
-            <div class="code-well">
-              <pre><code>fcp-cli media transcribe voiceover.wav
-fcp-cli project create video.fcpxml --profile short-form
-fcp-cli story build video.fcpxml storyboard.json
-fcp-cli project preview video.fcpxml
-fcp-cli fcp import video.fcpxml</code></pre>
-              <button type="button" class="copy-btn" data-copy="fcp-cli media transcribe voiceover.wav&#10;fcp-cli project create video.fcpxml --profile short-form&#10;fcp-cli story build video.fcpxml storyboard.json&#10;fcp-cli project preview video.fcpxml&#10;fcp-cli fcp import video.fcpxml">Copy</button>
-            </div>
-            <p class="setup-note">
-              Inspect an existing event with <code>fcp-cli profile analyze MyEvent.fcpxmld</code>.
-            </p>
+      <div class="studio-stage">
+        <video id="hero-video" muted loop playsinline preload="auto">
+          <source src="./assets/demo.mp4" type="video/mp4">
+          <a href="./assets/demo.mp4">Download demo.mp4</a>
+        </video>
+        <div class="studio-sheet" id="studio-sheet" hidden>
+          <img src="./assets/preview.png" alt="Twelve-frame timeline contact sheet from fcp-cli project preview" width="1280" height="599" loading="lazy">
+          <div class="sheet-bar">
+            <span><code>fcp-cli project preview video.fcpxml</code></span>
+            <button type="button" class="studio-btn" id="btn-back-video">Back</button>
           </div>
         </div>
       </div>
 
-      <div class="studio" aria-label="Live fcp-cli demo and synced timeline">
-        <div class="studio-bar">
-          <button type="button" class="live-cmd" id="live-cmd" title="Click to copy active command">
-            <span class="cmd-dollar" aria-hidden="true">$</span>
-            <code id="live-cmd-text">fcp-cli story build video.fcpxml storyboard.json</code>
-          </button>
-          <div class="studio-controls">
-            <span class="studio-tc" id="studio-tc">00:00:00:00</span>
-            <button type="button" class="studio-btn" id="btn-play" aria-label="Pause video">Pause</button>
-            <button type="button" class="studio-btn" id="btn-sound" aria-label="Unmute video">Sound off</button>
-            <button type="button" class="studio-btn" id="btn-sheet" aria-pressed="false">Contact sheet</button>
-          </div>
+      <div class="timeline" id="timeline" role="slider" aria-label="Video timeline playhead" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" tabindex="0">
+        <div class="tl-labels">
+          <div class="tl-label is-main">Timeline</div>
+          <div class="tl-label is-sub">Titles</div>
         </div>
-
-        <div class="studio-stage">
-          <video id="hero-video" muted loop playsinline preload="auto">
-            <source src="./assets/demo.mp4" type="video/mp4">
-            <a href="./assets/demo.mp4">Download demo.mp4</a>
-          </video>
-          <div class="studio-sheet" id="studio-sheet" hidden>
-            <img src="./assets/preview.png" alt="Twelve-frame timeline contact sheet from fcp-cli project preview" width="1280" height="599" loading="lazy">
-            <div class="sheet-bar">
-              <span>Rendered by <code>fcp-cli project preview video.fcpxml</code></span>
-              <button type="button" class="studio-btn" id="btn-back-video">Back to video</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="timeline" id="timeline" role="slider" aria-label="Video timeline playhead" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" tabindex="0">
-          <div class="tl-labels">
-            <div class="tl-label is-main">Timeline</div>
-            <div class="tl-label is-sub">Titles</div>
-          </div>
-          <div class="tl-body" id="tl-body">
-            <div class="tl-ruler" id="tl-ruler"></div>
-            <div class="tl-lanes" id="tl-lanes"></div>
-            <div class="playhead" id="playhead" aria-hidden="true">
-              <div class="playhead-cap"></div>
-              <div class="playhead-line"></div>
-            </div>
+        <div class="tl-body" id="tl-body">
+          <div class="tl-ruler" id="tl-ruler"></div>
+          <div class="tl-lanes" id="tl-lanes"></div>
+          <div class="playhead" id="playhead" aria-hidden="true">
+            <div class="playhead-cap"></div>
+            <div class="playhead-line"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="start-section wrap" id="start">
-      <div class="section-head">
-        <h2>Start in three steps</h2>
-        <a href="https://github.com/crissNb/fcp-cli/blob/main/how-to-add-new-profile.md" target="_blank" rel="noopener">Profile schema</a>
+    <section class="flow" aria-label="How to use fcp-cli">
+      <div class="flow-row">
+        <div class="flow-key">Profile</div>
+        <div class="flow-val">
+          <div class="flow-cmd">
+            <code>Create a profile from MyEvent.fcpxmld.</code>
+            <button type="button" class="inline-copy" data-copy="Create a profile from MyEvent.fcpxmld.">Copy</button>
+          </div>
+          <p class="flow-note">Export an event via File &gt; Export XML. Learns your cuts, fonts, levels, and folders.</p>
+        </div>
       </div>
 
-      <div class="start-grid">
-        <div class="start-step">
-          <span class="step-num">01</span>
-          <h3>Install and run setup</h3>
-          <p>Install the CLI above and run <code>fcp-cli setup</code>. It checks <code>ffmpeg</code> and <code>whisper-cpp</code>, fetches a speech model if needed, and installs the skills into your agents.</p>
-        </div>
-
-        <div class="start-step">
-          <span class="step-num">02</span>
-          <h3>Create your profile</h3>
-          <p>In Final Cut Pro, select an existing event or project and choose <strong>File &gt; Export XML</strong>. Tell your agent <code>"Create a profile from MyEvent.fcpxmld"</code> — it measures pacing, fonts, sound levels, and folders, asks only what is missing, and sets your default.</p>
-        </div>
-
-        <div class="start-step">
-          <span class="step-num">03</span>
-          <h3>Edit your next video</h3>
-          <p>Open your agent in your footage folder and ask it to cut your next video. When you adjust the timeline in Final Cut Pro, export XML again so <code>project diff</code> keeps refining your profile.</p>
+      <div class="flow-row">
+        <div class="flow-key">Edit</div>
+        <div class="flow-val">
+          <div class="flow-cmd">
+            <code>Edit clips/ with voiceover.wav in my style.</code>
+            <button type="button" class="inline-copy" data-copy="Edit clips/ with voiceover.wav in my style.">Copy</button>
+          </div>
+          <p class="flow-note">Or start from <code>chaotic-devlog</code>, <code>short-form</code>, or <code>montage-edit</code>.</p>
         </div>
       </div>
-    </section>
 
-    <section class="prompts-section wrap" id="prompts">
-      <div class="prompts-head">
-        <h2>Ask your agent</h2>
-        <a href="https://github.com/crissNb/fcp-cli/blob/main/README.md" target="_blank" rel="noopener">Read the README</a>
-      </div>
-
-      <div class="prompts-grid">
-        <div class="prompt-col">
-          <div class="prompt-meta-row">
-            <strong>Your own style</strong>
-            <span>from FCP event</span>
+      <div class="flow-row">
+        <div class="flow-key">Update</div>
+        <div class="flow-val">
+          <div class="flow-cmd">
+            <code>fcp-cli update</code>
+            <button type="button" class="inline-copy" data-copy="fcp-cli update">Copy</button>
           </div>
-          <p class="prompt-quote">"Create a profile from MyEvent.fcpxmld, then edit clips/ with voiceover.wav."</p>
-          <button type="button" class="prompt-copy" data-copy="Create a profile from MyEvent.fcpxmld, then edit clips/ with voiceover.wav.">Copy prompt</button>
-        </div>
-
-        <div class="prompt-col">
-          <div class="prompt-meta-row">
-            <strong>Espresso short</strong>
-            <span>9:16 · 30 fps</span>
-          </div>
-          <p class="prompt-quote">"Cut espresso.mov into a 9:16 short with word captions and jump cuts."</p>
-          <button type="button" class="prompt-copy" data-copy="Cut espresso.mov into a 9:16 short with word captions and jump cuts.">Copy prompt</button>
-        </div>
-
-        <div class="prompt-col">
-          <div class="prompt-meta-row">
-            <strong>Skate montage</strong>
-            <span>9:16 · 60 fps</span>
-          </div>
-          <p class="prompt-quote">"Cut skate/ on the beat to night.mp3 and speed ramp the drop."</p>
-          <button type="button" class="prompt-copy" data-copy="Cut skate/ on the beat to night.mp3 and speed ramp the drop.">Copy prompt</button>
+          <p class="flow-note">Pulls the latest CLI and refreshes your agent skills.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer wrap">
-    <span>fcp-cli · MIT · Undo with <code>fcp-cli project undo video.fcpxml</code> · Magnetic Mask, tracking, and color wheels stay in Final Cut Pro.</span>
+    <span>MIT · Undo any edit with <code>fcp-cli project undo</code>.</span>
     <div class="footer-links">
       <a href="https://github.com/crissNb/fcp-cli" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/crissNb/fcp-cli/blob/main/README.md" target="_blank" rel="noopener">README</a>
