@@ -31,7 +31,7 @@ fcp-cli motion pip edit.fcpxml id:c_006 --layout bottom-right --json
 
 ## Regions and framing
 
-`region` shows only a part of the picture, enlarged to the frame: `left,top,right,bottom` as shares from the top left. Use it for screen recordings with panels around the interesting part. `clip.overlay`, `clip.card`, `clip.compare`, `clip.storyline`, and `montage.beat` take it. For a clip that is already on the timeline, such as a recording with live commentary, set it with `motion.transform`.
+`region` shows only a part of the picture, enlarged to the frame: `left,top,right,bottom` as shares from the top left. Use it for screen recordings with panels around the interesting part. `clip.overlay`, `clip.card`, `clip.pane`, `clip.compare`, `clip.storyline`, and `montage.beat` take it. For a clip that is already on the timeline, such as a recording with live commentary, set it with `motion.transform`.
 
 Menu bar, dock, title bar, and status bar never belong in a finished video: cut them off, and go closer to the panel that is being talked about.
 
@@ -39,6 +39,12 @@ Menu bar, dock, title bar, and status bar never belong in a finished video: cut 
 fcp-cli media preview recording.mov --at 12 --region 0.15,0.13,0.68,0.67 -o region.jpg --json
 fcp-cli clip overlay edit.fcpxml recording.mov --at 4 --duration 3 --in 12 --region 0.15,0.13,0.68,0.67 --json
 fcp-cli motion transform edit.fcpxml @4 --region 0,0.06,0.91,0.97 --json
+```
+
+`clip.pane` shows a document, prompt, or diagram in a plain pane over blurred footage. It blurs the shot on screen, or the footage named with `behind`:
+
+```bash
+fcp-cli clip pane edit.fcpxml notes.png --at 4 --duration 3 --behind gameplay.mov --behind-in 30 --json
 ```
 
 For horizontal footage in a vertical project, `look.blur_background` fills the bars, and `clip.add` with `conform` set to `fill` crops the sides away.

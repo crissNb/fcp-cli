@@ -66,6 +66,7 @@ Look up parameters with `fcp-cli schema`, for example `fcp-cli schema gag.smash_
 | Red arrow, ring, or box | `callout.add` |
 | Side by side with labels | `clip.compare` |
 | Image or clip framed on a plain color | `clip.card` |
+| Document, prompt, or diagram in a pane over blurred footage | `clip.pane` |
 | Vertical frame filled with blur | `look.blur_background` |
 | Cut-out presenter | `fx.video.add` with `keyer` on green-screen footage, then `motion.pip` |
 

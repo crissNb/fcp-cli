@@ -11,7 +11,8 @@ from fcp_cli import profiles
 from fcp_cli.core.document import FCPDocument, is_silent, silence
 from fcp_cli.core.errors import FcpCliError, NotFoundError
 from fcp_cli.core.geometry import check_region, num, source_size
-from fcp_cli.core.selectors import resolve_one, resolve_selector
+from fcp_cli.core.pngdraw import parse_color, solid
+from fcp_cli.core.selectors import ResolvedClip, collect_clips, resolve_one, resolve_selector
 from fcp_cli.core.timecode import RationalTime, TimeLike
 from fcp_cli.ops.audio_ops import add_audio_effect, add_sfx
 from fcp_cli.ops.effects_ops import add_video_effect, connect_element, solid_element
@@ -244,3 +245,98 @@ def add_card(
     }
 
 
+def _pictures(doc: FCPDocument, begin: RationalTime, end: RationalTime) -> list[ResolvedClip]:
+    """Every clip with a picture that is on screen at some moment between two timeline times."""
+    found = []
+    for c in collect_clips(doc.sequence):
+        asset = doc.get_asset(c.element.attrib.get("ref", "")) if c.element.tag in ("asset-clip", "video") else None
+        if asset is None or asset.attrib.get("hasVideo") != "1" or c.element.attrib.get("srcEnable") == "audio":
+            continue
+        if c.timeline_offset.value < end.value and (c.timeline_offset + c.duration).value > begin.value:
+            found.append(c)
+    return found
+
+
+def _silent_copy(doc: FCPDocument, clip: ResolvedClip, begin: RationalTime, dur: RationalTime) -> ET.Element:
+    """The part of a clip's picture from ``begin`` on, framed and timed as it is in the original."""
+    el = ET.Element(clip.element.tag, {k: v for k, v in clip.element.attrib.items() if k in ("ref", "name", "tcFormat", "format")})
+    el.attrib.update(start=(clip.start + (begin - clip.timeline_offset)).to_fcpxml(), duration=dur.to_fcpxml())
+    el.extend(copy.deepcopy(c) for c in clip.element if c.tag in ("timeMap", "adjust-conform", "adjust-crop", "adjust-transform"))
+    if el.tag == "asset-clip":
+        silence(el)
+    doc.tag_clip_id(el)
+    return el
+
+
+def add_pane(
+    doc: FCPDocument,
+    media_path: str | Path,
+    *,
+    at_time: TimeLike,
+    duration: TimeLike = "4s",
+    in_time: TimeLike | None = None,
+    behind: str | Path | None = None,
+    behind_in: TimeLike | None = None,
+    color: str = "white",
+    scale: float = 0.7,
+    padding: float = 0.03,
+    position: tuple[float, float] = (0.0, 0.0),
+    dim: float = 0.7,
+    blur: float = 50.0,
+    motion: str = "none",
+    region: tuple[float, float, float, float] | None = None,
+) -> dict[str, Any]:
+    """Show an image or clip in a plain pane, over footage that is blurred and dimmed.
+
+    Good for documents, prompts, and diagrams in a video that otherwise shows gameplay.
+    Without ``behind`` the shot already on screen is blurred.
+    """
+    fd = doc.frame_duration
+    begin = RationalTime.parse(at_time, frame_duration=fd).snap_to_frame(fd)
+    dur = RationalTime.parse(duration, frame_duration=fd).snap_to_frame(fd)
+    if dur.value <= 0:
+        raise ValueError(f"Duration must be positive, got {dur}")
+    w, h = doc.canvas_size
+
+    end = begin + dur
+    shots = _pictures(doc, begin, end)
+
+    def layer(first: int) -> int:
+        return doc.free_lane_between(begin, end, first=first)
+
+    black = layer(max([0, *(c.lane for c in shots)]) + 1)
+    if behind is None:
+        whole = [c for c in shots if c.timeline_offset.value <= begin.value and (c.timeline_offset + c.duration).value >= end.value]
+        if not whole:
+            raise FcpCliError(
+                "No single shot is on screen for as long as the pane",
+                code="nothing_behind",
+                hint="Name the footage to blur with behind, or keep the pane within one shot",
+            )
+        game = _silent_copy(doc, max(whole, key=lambda c: c.lane), begin, dur)
+        connect_element(doc, game, begin, layer(black + 1))
+        game_id = doc.get_clip_id(game)
+    else:
+        # A little larger than the frame, so the blur has no soft edge inside it.
+        game_id = overlay_clip(doc, behind, at_time=begin, duration=dur, in_time=behind_in, lane=layer(black + 1), scale=1.08, conform="fill")["id"]
+    connect_element(doc, solid_element(doc, "black", dur, "Backdrop (black)"), begin, black)
+    set_transform(doc, f"id:{game_id}", opacity=dim)
+    add_video_effect(doc, f"id:{game_id}", "gaussian-blur", params={"Amount": num(blur)})
+
+    low = layer(black + 1)
+    ov = overlay_clip(doc, media_path, at_time=begin, duration=dur, in_time=in_time, lane=layer(low + 1), scale=scale, position=position, region=region)
+    sw, sh = source_size(doc, resolve_one(doc.sequence, f"id:{ov['id']}", frame_duration=fd).element)
+    fit = min(w / sw, h / sh)
+    shown = (w, h) if region else (sw * fit, sh * fit)
+    edge = 2 * padding * h
+    pw, ph = round(shown[0] * scale + edge), round(shown[1] * scale + edge)
+    r, g, b = parse_color(color)
+    asset = doc.add_generated_png(f"solid-{r:02x}{g:02x}{b:02x}-{pw}x{ph}.png", solid(pw, ph, color), pw, ph)
+    pane = ET.Element("video", {"ref": asset, "name": f"Pane ({color})", "offset": "0s", "start": "0s", "duration": dur.to_fcpxml()})
+    doc.tag_clip_id(pane)
+    connect_element(doc, pane, begin, low)
+    pane_id = doc.get_clip_id(pane)
+    set_transform(doc, f"id:{pane_id}", position=position, conform="none")
+    for part, size in ((pane_id, 1.0), (ov["id"], scale)):
+        enter_with(doc, f"id:{part}", motion, size)
+    return {"id": ov["id"], "pane_id": pane_id, "behind_id": game_id, "timeline_offset": begin.to_fcpxml(), "duration": dur.to_fcpxml()}

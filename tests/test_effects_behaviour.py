@@ -7,13 +7,14 @@ import unittest
 from unittest.mock import patch
 
 from fcp_cli import profiles
+from fcp_cli.core.document import is_silent
 from fcp_cli.core.errors import FcpCliError, NotFoundError
 from fcp_cli.core.geometry import parse_pair, read_curve
 from fcp_cli.core.preview import scene
 from fcp_cli.core.selectors import collect_clips, resolve_one
 from fcp_cli.ops.audit_ops import audit
 from fcp_cli.ops.registry import OPS, call_op
-from helpers import SOUND, project, secs
+from helpers import SOUND, element, project, secs
 
 BEATS = {"file": "m.mp3", "bpm": 120.0, "beat_interval": 0.5, "confidence": "high", "beats": [i * 0.5 for i in range(80)],
          "downbeats": [i * 2.0 for i in range(20)], "drops": [{"time": 4.0, "lift_db": 9.0}], "onsets": []}
@@ -201,6 +202,72 @@ class Compare(unittest.TestCase):
                 self.assertLess(a, b)
             self.assertGreaterEqual(edges[0][0], -960)
             self.assertLessEqual(edges[-1][1], 960)
+
+
+class Pane(unittest.TestCase):
+    """clip.pane: a picture in a plain pane, over footage that is blurred and dimmed."""
+
+    def test_the_footage_behind_is_blurred_and_fills_the_frame(self) -> None:
+        with project() as doc:
+            res = call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "behind": "/tmp/game.mov", "behind_in": 7, "at": 2, "duration": 3}).value
+            game = next(i for i in scene(doc, 3)["items"] if i["name"] == "game")
+            self.assertTrue(any("gblur" in f for f in game["filters"]))
+            self.assertGreaterEqual(game["w"], 1920)
+            self.assertGreaterEqual(game["h"], 1080)
+            self.assertAlmostEqual(game["source_time"], 8, places=2)
+            self.assertLess(game["opacity"], 1)
+            self.assertEqual({(c["at"], c["end"]) for c in clips(doc) if c["lane"] > 0}, {(2.0, 5.0)})
+            self.assertEqual(element(doc, f"id:{res['id']}").attrib["name"], "notes")
+
+    def test_nothing_under_the_dimmed_footage_shows_through(self) -> None:
+        with project() as doc:
+            call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "behind": "/tmp/game.mov", "at": 2, "duration": 3})
+            names = [i["name"] for i in scene(doc, 3)["items"]]
+            self.assertEqual(names, ["v", "Backdrop (black)", "game", "Pane (white)", "notes"])
+
+    def test_without_footage_it_blurs_what_is_on_screen(self) -> None:
+        with project() as doc:
+            call_op(doc, "clip.overlay", {"media": "/tmp/game.mov", "at": 1, "duration": 6, "in": 20})
+            call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "at": 2, "duration": 3})
+            plain, blurred = [i for i in scene(doc, 4)["items"] if i["name"].startswith("game")]
+            self.assertEqual(plain["filters"], [])
+            self.assertTrue(any("gblur" in f for f in blurred["filters"]))
+            self.assertAlmostEqual(blurred["source_time"], plain["source_time"], places=2)
+
+    def test_without_footage_it_needs_a_shot_that_lasts_as_long_as_the_pane(self) -> None:
+        with project() as doc:
+            with self.assertRaises(FcpCliError) as caught:
+                call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "at": 8, "duration": 5})
+            self.assertEqual(caught.exception.code, "nothing_behind")
+
+    def test_the_pane_shows_an_even_edge_around_the_picture(self) -> None:
+        with project() as doc:
+            call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "behind": "/tmp/game.mov", "at": 0, "duration": 2, "scale": 0.6, "padding": 0.05, "position": [100, 40]})
+            items = {i["name"]: i for i in scene(doc, 1)["items"]}
+            pane, notes = items["Pane (white)"], items["notes"]
+            self.assertAlmostEqual(pane["w"] - notes["w"], 0.05 * 1080 * 2, delta=2)
+            self.assertAlmostEqual(pane["h"] - notes["h"], 0.05 * 1080 * 2, delta=2)
+            for it in (pane, notes):
+                self.assertAlmostEqual(it["x"], 100, delta=1)
+                self.assertAlmostEqual(it["y"], 40, delta=1)
+
+    def test_the_pane_color_can_change(self) -> None:
+        with project() as doc:
+            call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "behind": "/tmp/game.mov", "at": 0, "duration": 2, "color": "#202020"})
+            self.assertIn("Pane (#202020)", [i["name"] for i in scene(doc, 1)["items"]])
+
+    def test_it_covers_footage_on_a_higher_lane(self) -> None:
+        for given in ({}, {"behind": "/tmp/other.mov"}):
+            with self.subTest(given), project() as doc:
+                call_op(doc, "clip.overlay", {"media": "/tmp/game.mov", "at": 1, "duration": 6, "lane": 3})
+                call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "at": 2, "duration": 3, **given})
+                names = [i["name"] for i in scene(doc, 3)["items"]]
+                self.assertEqual(names, ["v", "game", "Backdrop (black)", "other" if given else "game", "Pane (white)", "notes"])
+
+    def test_the_footage_behind_is_silent(self) -> None:
+        with project() as doc:
+            call_op(doc, "clip.pane", {"media": "/tmp/notes.png", "behind": "/tmp/game.mov", "at": 0, "duration": 2})
+            self.assertTrue(all(is_silent(c["el"]) for c in clips(doc, name="game")))
 
 
 class StylePrefix(unittest.TestCase):
