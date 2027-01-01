@@ -283,7 +283,8 @@ function run(argv) {
 def _extract(job: tuple[str, float, tuple[str, ...], int, Path]) -> str | None:
     """Save one source frame; returns a problem or None."""
     file, at, filters, width, out = job
-    chain = ",".join([f"scale='min({width},iw)':-2", *filters])
+    # Effects first: their sizes are in pixels of the full frame, not of the small tile.
+    chain = ",".join([*filters, f"scale='min({width},iw)':-2"])
     still = Path(file).suffix.lower() in STILLS
     for seek in ([None] if still else [at, max(0.0, at - 0.2)]):
         cmd = ["ffmpeg", "-v", "error", "-y", *([] if seek is None else ["-ss", f"{seek:.3f}"]), "-i", file, "-frames:v", "1", "-vf", chain, "-pix_fmt", "rgba", str(out)]

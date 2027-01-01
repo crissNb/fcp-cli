@@ -102,6 +102,26 @@ class Picture(unittest.TestCase):
             r, g, b = pixel(400, 135)
             self.assertTrue(b > 180 and r < 80, (r, g, b))
 
+    def test_a_small_tile_is_no_blurrier_than_the_real_frame(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            # Black left half, white right half. Amount 50 softens about 75 px each side of the edge in a 1920 px frame.
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=1920x1080", "-vf", "drawbox=x=960:w=960:h=1080:color=white:t=fill", "-frames:v", "1", str(tmp / "edge.png")], check=True)
+            doc = FCPDocument.create(tmp / "p.fcpxml", project_name="P", fps=30)
+            call_op(doc, "clip.add", {"media": str(tmp / "edge.png"), "duration": 2})
+            call_op(doc, "fx.video.add", {"target": "@0", "effect": "gaussian-blur", "params": {"Amount": "50"}})
+            out = tmp / "sheet.png"
+            render_sheet(doc, [1.0], out, columns=1, tile_width=320)
+
+            def gray(x: int) -> int:
+                got = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-vf", f"format=gray,crop=1:1:{x}:90", "-f", "rawvideo", "-"], capture_output=True, check=True)
+                return got.stdout[0]
+
+            middle = 6 + 160  # 6 px margin, then the middle of the tile
+            self.assertLess(gray(middle - 20), 12)  # 120 px from the edge in the real frame
+            self.assertGreater(gray(middle + 20), 243)
+            self.assertTrue(60 < gray(middle) < 195, gray(middle))  # still blurred at the edge
+
 
 class SheetSize(unittest.TestCase):
     def test_a_vertical_sheet_is_no_taller_than_a_wide_one_needs(self) -> None:
